@@ -1,0 +1,2 @@
+Simplified model and render completed.
+C:\Users\Administrator\OneDrive\Desktop\thesis-ni-ezra\models\soil_analyzer_simplified.blend
