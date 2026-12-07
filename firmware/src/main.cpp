@@ -83,6 +83,7 @@ void setup() {
   beginReaderWifi();
   Serial.println(ready ? "microSD ready." : "microSD unavailable.");
   printHelp();
+  Serial.println("Moisture voltage stream starts automatically.");
 }
 
 void loop() {
@@ -112,5 +113,6 @@ void loop() {
   }
   pollReaderMenu();
   handleSerial();
+  pollMoistureStream();
   delay(5);
 }

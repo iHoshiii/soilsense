@@ -3,9 +3,14 @@
 #include "ph_correction.h"
 #include "reader_clock.h"
 #include "reader_wifi.h"
+#include "sensors.h"
+
+static bool moistureStreaming = true;
+static uint32_t moistureStreamAt = 0;
 
 void printHelp() {
   Serial.println("Commands: help, status, read, scan SAMPLE|LOCATION, rtc-set YYYY-MM-DDTHH:MM:SSZ");
+  Serial.println("Moisture input voltage streams automatically; q or stop ends it, moisture-live restarts it.");
   Serial.println("Maintenance: ph-offset [DEVICE_ID OFFSET]");
   Serial.println("Wi-Fi: wifi-status. Run firmware/wifi.ps1 on your PC to connect.");
 }
@@ -14,6 +19,16 @@ static void execute(String line) {
   line.trim();
   if (handleReaderWifiCommand(line)) return;
   if (line == "help") printHelp();
+  else if (line == "moisture-live") {
+    moistureStreaming = true;
+    moistureStreamAt = 0;
+    Serial.println("Streaming moisture input every 500 ms. Type q and press Enter to stop.");
+  } else if (line == "q" || line == "stop") {
+    if (moistureStreaming) {
+      moistureStreaming = false;
+      Serial.println("Moisture stream stopped.");
+    }
+  }
   else if (line == "status") {
     printPhOffset();
     const String time = acquisitionTime();
@@ -40,6 +55,14 @@ static void execute(String line) {
   } else if (!line.isEmpty()) {
     Serial.println("Unknown command. Type help.");
   }
+}
+
+void pollMoistureStream() {
+  if (!moistureStreaming || millis() - moistureStreamAt < 500) return;
+  moistureStreamAt = millis();
+  float voltage = moistureInputMillivolts();
+  if (isfinite(voltage) && voltage > 50 && voltage < 3050) Serial.printf("Moisture input: %.1f mV\n", voltage);
+  else Serial.println("Moisture input: INVALID");
 }
 
 void handleSerial() {

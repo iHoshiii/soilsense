@@ -83,6 +83,11 @@ SensorReading readSensors() {
   return reading;
 }
 
+float moistureInputMillivolts() {
+  if (!S::moistureEnabled || !adcPin(S::moisturePin)) return NAN;
+  return millivolts(S::moisturePin);
+}
+
 const char* phState() { return phStatus; }
 const char* moistureState() { return moistureStatus; }
 const char* temperatureState() { return temperatureStatus; }
