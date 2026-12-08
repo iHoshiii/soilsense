@@ -88,6 +88,11 @@ float moistureInputMillivolts() {
   return millivolts(S::moisturePin);
 }
 
+float phInputMillivolts() {
+  if (!S::phEnabled || !adcPin(S::phPin)) return NAN;
+  return millivolts(S::phPin);
+}
+
 const char* phState() { return phStatus; }
 const char* moistureState() { return moistureStatus; }
 const char* temperatureState() { return temperatureStatus; }

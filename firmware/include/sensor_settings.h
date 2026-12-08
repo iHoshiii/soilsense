@@ -5,11 +5,11 @@ namespace SensorSettings {
 // Enable each input only after checking the purchased board and sensor wiring.
 constexpr bool temperatureEnabled = false;
 constexpr int temperaturePin = 4;
-constexpr bool phEnabled = false;
+constexpr bool phEnabled = true;
 constexpr int phPin = 34;
 constexpr bool moistureEnabled = true;
 constexpr int moisturePin = 35;
-constexpr bool npkEnabled = false;
+constexpr bool npkEnabled = true;
 constexpr int npkRx = 26, npkTx = 27;
 // Use -1 for automatic direction or GPIO25 for a breakout with DE and /RE.
 constexpr int npkDirection = -1;
