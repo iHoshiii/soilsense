@@ -13,10 +13,10 @@ constexpr bool npkEnabled = true;
 constexpr int npkRx = 26, npkTx = 27;
 // Use -1 for automatic direction or GPIO25 for a breakout with DE and /RE.
 constexpr int npkDirection = -1;
-constexpr uint32_t npkBaud = 4800;
+constexpr uint32_t npkBaud = 9600;
 constexpr uint8_t npkAddress = 1, npkFunction = 3;
-// The seller manual lists N, P and K in consecutive registers 0x0003 to 0x0005.
-constexpr int npkFirstRegister = 0x0003;
+// DFRobot SEN0605 uses 9600 baud and registers 0x001E (N), 0x001F (P), 0x0020 (K).
+constexpr int npkFirstRegister = 0x001E;
 // Replace NAN with measured calibration points, never guessed constants.
 constexpr float phMillivoltsA = NAN;
 constexpr float phValueA = NAN;

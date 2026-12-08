@@ -20,10 +20,6 @@ static String formatHex(const uint8_t* bytes, size_t count) {
   return out;
 }
 
-static void setTransmit(bool enabled) {
-  if (S::npkDirection >= 0) digitalWrite(S::npkDirection, enabled ? HIGH : LOW);
-}
-
 static uint16_t crc16(const uint8_t* bytes, size_t size) {
   uint16_t crc = 0xffff;
   for (size_t i = 0; i < size; ++i) {
@@ -33,6 +29,40 @@ static uint16_t crc16(const uint8_t* bytes, size_t size) {
     }
   }
   return crc;
+}
+
+static void setTransmit(bool enabled) {
+  if (S::npkDirection >= 0) digitalWrite(S::npkDirection, enabled ? HIGH : LOW);
+}
+
+// Read a single 16-bit Modbus holding register (length = 0x0001), matching DFRobot SEN0605 docs.
+static bool readSingleRegister(uint16_t reg, int32_t& outValue, size_t& outReceived, String& outHex) {
+  uint8_t request[] = {S::npkAddress, S::npkFunction, uint8_t(reg >> 8), uint8_t(reg), 0, 1, 0, 0};
+  const uint16_t crc = crc16(request, 6);
+  request[6] = uint8_t(crc);
+  request[7] = uint8_t(crc >> 8);
+  while (Serial1.available()) Serial1.read();
+  setTransmit(true);
+  Serial1.write(request, sizeof(request));
+  Serial1.flush();
+  setTransmit(false);
+
+  uint8_t response[7];
+  size_t received = 0;
+  uint32_t start = millis();
+  while (received < sizeof(response) && millis() - start < 500) {
+    if (Serial1.available()) response[received++] = Serial1.read();
+    else delay(1);
+    if (received >= 2 && response[1] == (S::npkFunction | 0x80) && received == 5) break;
+  }
+  outReceived = received;
+  outHex = formatHex(response, received);
+  if (received != sizeof(response) || response[0] != S::npkAddress || response[1] != S::npkFunction
+      || response[2] != 2 || crc16(response, 5) != (response[5] | (response[6] << 8))) {
+    return false;
+  }
+  outValue = (response[3] << 8) | response[4];
+  return true;
 }
 
 void beginNpk() {
@@ -45,33 +75,28 @@ void beginNpk() {
 
 void readNpk(SensorReading& reading) {
   if (!S::npkEnabled) return;
-  const uint16_t first = static_cast<uint16_t>(S::npkFirstRegister);
-  uint8_t request[] = {S::npkAddress, S::npkFunction, uint8_t(first >> 8), uint8_t(first), 0, 3, 0, 0};
-  const uint16_t crc = crc16(request, 6);
-  request[6] = uint8_t(crc);
-  request[7] = uint8_t(crc >> 8);
-  while (Serial1.available()) Serial1.read();
-  setTransmit(true);
-  Serial1.write(request, sizeof(request));
-  Serial1.flush();
-  setTransmit(false);
+  const uint16_t base = static_cast<uint16_t>(S::npkFirstRegister);
+  int32_t n = -1, p = -1, k = -1;
+  size_t rN = 0, rP = 0, rK = 0;
+  String hN, hP, hK;
 
-  uint8_t response[11];
-  size_t received = 0;
-  uint32_t start = millis();
-  while (received < sizeof(response) && millis() - start < 300) {
-    if (Serial1.available()) response[received++] = Serial1.read();
-    else delay(1);
-    if (received >= 2 && response[1] == (S::npkFunction | 0x80) && received == 5) break;
+  bool okN = readSingleRegister(base, n, rN, hN);
+  delay(80);
+  bool okP = readSingleRegister(base + 1, p, rP, hP);
+  delay(80);
+  bool okK = readSingleRegister(base + 2, k, rK, hK);
+
+  lastHex = "N[" + hN + "] P[" + hP + "] K[" + hK + "]";
+  if (okN && okP && okK) {
+    reading.nitrogenRaw = n;
+    reading.phosphorusRaw = p;
+    reading.potassiumRaw = k;
+    status = "raw";
+  } else if (rN == 0 && rP == 0 && rK == 0) {
+    status = "timeout";
+  } else {
+    status = "error";
   }
-  status = received == 0 ? "timeout" : "error";
-  lastHex = formatHex(response, received);
-  if (received != sizeof(response) || response[0] != S::npkAddress || response[1] != S::npkFunction
-      || response[2] != 6 || crc16(response, 9) != (response[9] | (response[10] << 8))) return;
-  reading.nitrogenRaw = (response[3] << 8) | response[4];
-  reading.phosphorusRaw = (response[5] << 8) | response[6];
-  reading.potassiumRaw = (response[7] << 8) | response[8];
-  status = "raw";
 }
 
 const char* npkState() { return status; }
@@ -80,8 +105,8 @@ String npkLastHex() { return lastHex; }
 
 String scanNpkProbe() {
   if (!S::npkEnabled) return "NPK disabled in sensor_settings.h\n";
-  const uint32_t bauds[] = {4800, 9600, 2400};
-  const uint16_t regs[] = {0x0003, 0x001E, 0x0000};
+  const uint32_t bauds[] = {9600, 4800, 2400};
+  const uint16_t regs[] = {0x001E, 0x0003};
   String report;
   for (uint32_t baud : bauds) {
     Serial1.end();
@@ -89,29 +114,20 @@ String scanNpkProbe() {
     Serial1.begin(baud, SERIAL_8N1, S::npkRx, S::npkTx);
     delay(20);
     for (uint16_t reg : regs) {
-      uint8_t req[] = {S::npkAddress, S::npkFunction, uint8_t(reg >> 8), uint8_t(reg), 0, 3, 0, 0};
-      const uint16_t crc = crc16(req, 6);
-      req[6] = uint8_t(crc);
-      req[7] = uint8_t(crc >> 8);
-      while (Serial1.available()) Serial1.read();
-      setTransmit(true);
-      Serial1.write(req, sizeof(req));
-      Serial1.flush();
-      setTransmit(false);
-
-      uint8_t resp[16];
+      int32_t val = -1;
       size_t got = 0;
-      uint32_t start = millis();
-      while (got < sizeof(resp) && millis() - start < 350) {
-        if (Serial1.available()) resp[got++] = Serial1.read();
-        else delay(1);
-      }
+      String hex;
+      bool ok = readSingleRegister(reg, val, got, hex);
       char line[96];
-      snprintf(line, sizeof(line), "baud=%lu addr=%u reg=0x%04X -> ",
+      snprintf(line, sizeof(line), "baud=%lu addr=%u reg=0x%04X (len=1) -> ",
                static_cast<unsigned long>(baud), S::npkAddress, reg);
       report += line;
-      report += formatHex(resp, got);
+      report += hex;
+      if (ok) {
+        report += "  [OK val=" + String(val) + "]";
+      }
       report += "\n";
+      delay(60);
     }
   }
   Serial1.end();
