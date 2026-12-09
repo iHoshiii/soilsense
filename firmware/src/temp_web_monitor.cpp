@@ -5,7 +5,10 @@
 #include <Arduino.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include "calibration_math.h"
 #include "npk.h"
+#include "ph_correction.h"
+#include "ph_offset_math.h"
 #include "sensor_calibration.h"
 #include "sensor_settings.h"
 #include "sensors.h"
@@ -57,9 +60,11 @@ static const char kHtml[] PROGMEM = R"HTML(<!doctype html>
   h1 { font-size: 1.25rem; margin: 0 0 12px; color: #38bdf8; }
   h2 { font-size: 1.05rem; margin: 20px 0 10px; color: #7dd3fc; }
   h3 { font-size: 0.95rem; margin: 0 0 8px; color: #e2e8f0; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 9px 13px; font-size: 0.9rem; cursor: pointer; }
   button.sec { background: #334155; }
+  button.live { background: #0d9488; }
+  button.live.active { background: #16a34a; box-shadow: 0 0 0 2px #86efac; }
   button.okbtn { background: #15803d; }
   button.warn { background: #b45309; }
   button.danger { background: #991b1b; }
@@ -80,16 +85,21 @@ static const char kHtml[] PROGMEM = R"HTML(<!doctype html>
   .msg { font-size: 0.83rem; margin-top: 8px; min-height: 1.1em; color: #93c5fd; }
   .msg.errtxt { color: #fca5a5; }
   .msg.oktxt { color: #86efac; }
-  pre { background: #020617; border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 0.82rem; white-space: pre-wrap; }
+  pre { background: #020617; border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 0.82rem; white-space: pre-wrap; max-height: 220px; overflow-y: auto; }
   #ts { font-size: 0.85rem; color: #94a3b8; }
 </style>
 </head>
 <body>
 <h1>SoilSense Live Monitor &amp; Calibration (192.168.4.1)</h1>
+
 <div class="bar">
-  <button id="btnRead" onclick="doRead()">Read Now</button>
-  <button id="btnAuto" class="sec" onclick="toggleAuto()">Auto: OFF</button>
-  <button id="btnScan" class="warn" onclick="doScan()">Scan NPK (9600 / 4800 / 2400)</button>
+  <button id="btnLiveM" class="live" onclick="startLive('moisture')">Live: Moisture</button>
+  <button id="btnLiveP" class="live" onclick="startLive('ph')">Live: pH</button>
+  <button id="btnLiveN" class="live" onclick="startLive('npk')">Live: NPK</button>
+  <button id="btnLiveA" class="live" onclick="startLive('all')">Live: All</button>
+  <button id="btnStop" class="danger" onclick="stopLive()">Stop</button>
+  <button id="btnRead" class="sec" onclick="doRead()">Read Once</button>
+  <button id="btnScan" class="warn" onclick="doScan()">Scan NPK</button>
   <span id="ts">Idle</span>
 </div>
 
@@ -119,6 +129,9 @@ static const char kHtml[] PROGMEM = R"HTML(<!doctype html>
     <div class="badge" id="nSt">--</div>
   </div>
 </div>
+
+<h2>Real-Time Sensing Stream</h2>
+<pre id="liveLog">Click Live: Moisture, Live: pH, Live: NPK, or Live: All to stream real-time values here.</pre>
 
 <h2>2-Point Guided Calibration (Saved Permanently on ESP32)</h2>
 <div class="grid2">
@@ -183,7 +196,11 @@ static const char kHtml[] PROGMEM = R"HTML(<!doctype html>
 <pre id="scanOut">Click "Scan NPK" to test 9600, 4800, and 2400 baud across registers 0x001E and 0x0003 (len=1).</pre>
 
 <script>
-let timer = null;
+let liveMode = null;
+let liveTimer = null;
+let liveBusy = false;
+const logLines = [];
+
 function setVal(id, v) { document.getElementById(id).value = v.toFixed(2); }
 function setMsg(id, text, cls) {
   const el = document.getElementById(id);
@@ -194,6 +211,21 @@ function setBadge(id, st) {
   const el = document.getElementById(id);
   el.textContent = st;
   el.className = 'badge ' + ((st === 'ok' || st === 'raw') ? 'ok' : ((st === 'error' || st === 'timeout') ? 'err' : ''));
+}
+function pushLog(text) {
+  const stamp = new Date().toLocaleTimeString();
+  logLines.push('[' + stamp + '] ' + text);
+  if (logLines.length > 25) logLines.shift();
+  const el = document.getElementById('liveLog');
+  el.textContent = logLines.join('\n');
+  el.scrollTop = el.scrollHeight;
+}
+function updateLiveButtons() {
+  const map = { moisture: 'btnLiveM', ph: 'btnLiveP', npk: 'btnLiveN', all: 'btnLiveA' };
+  for (const k in map) {
+    const el = document.getElementById(map[k]);
+    el.className = 'live' + (liveMode === k ? ' active' : '');
+  }
 }
 function renderCalSnippet(c) {
   const fmt = (v, d) => (v !== null && v !== undefined) ? Number(v).toFixed(d) + 'f' : 'NAN';
@@ -213,45 +245,98 @@ function fillInputsIfEmpty(c) {
   if (c.ph_mv_b !== null && !document.getElementById('inPhMvB').value) document.getElementById('inPhMvB').value = Number(c.ph_mv_b).toFixed(1);
   if (c.ph_val_b !== null && c.ph_mv_b !== null) document.getElementById('inPhValB').value = Number(c.ph_val_b).toFixed(2);
 }
-async function doRead() {
+function applyMoisture(pct, mv, st) {
+  if (pct !== null) {
+    document.getElementById('mMain').textContent = pct.toFixed(1) + ' %';
+    document.getElementById('mSub').textContent = 'Raw: ' + (mv !== null ? mv.toFixed(1) + ' mV' : '--');
+  } else {
+    document.getElementById('mMain').textContent = mv !== null ? mv.toFixed(1) + ' mV' : 'disabled';
+    document.getElementById('mSub').textContent = 'Uncalibrated (capture Dry & Wet below)';
+  }
+  setBadge('mSt', st);
+}
+function applyPh(ph, mv, st) {
+  if (ph !== null) {
+    document.getElementById('pMain').textContent = 'pH ' + ph.toFixed(2);
+    document.getElementById('pSub').textContent = 'Raw: ' + (mv !== null ? mv.toFixed(1) + ' mV' : '--');
+  } else {
+    document.getElementById('pMain').textContent = mv !== null ? mv.toFixed(1) + ' mV' : 'disabled';
+    document.getElementById('pSub').textContent = 'Uncalibrated (capture Buffer A & B below)';
+  }
+  setBadge('pSt', st);
+}
+function applyNpk(n, p, k, hex, st) {
+  document.getElementById('npkVal').textContent = (n >= 0 ? 'N ' + n + '  P ' + p + '  K ' + k : 'N --  P --  K --');
+  document.getElementById('npkHex').textContent = 'Raw bytes: ' + hex;
+  setBadge('nSt', st);
+}
+async function doRead(logIt) {
   document.getElementById('ts').textContent = 'Reading...';
   try {
     const r = await fetch('/api/read');
     const d = await r.json();
-    if (d.moisture_pct !== null) {
-      document.getElementById('mMain').textContent = d.moisture_pct.toFixed(1) + ' %';
-      document.getElementById('mSub').textContent = 'Raw: ' + (d.moisture_mv !== null ? d.moisture_mv.toFixed(1) + ' mV' : '--');
-    } else {
-      document.getElementById('mMain').textContent = d.moisture_mv !== null ? d.moisture_mv.toFixed(1) + ' mV' : 'disabled';
-      document.getElementById('mSub').textContent = 'Uncalibrated (capture Dry & Wet below)';
-    }
-    setBadge('mSt', d.moisture_state);
-
-    if (d.ph !== null) {
-      document.getElementById('pMain').textContent = 'pH ' + d.ph.toFixed(2);
-      document.getElementById('pSub').textContent = 'Raw: ' + (d.ph_mv !== null ? d.ph_mv.toFixed(1) + ' mV' : '--');
-    } else {
-      document.getElementById('pMain').textContent = d.ph_mv !== null ? d.ph_mv.toFixed(1) + ' mV' : 'disabled';
-      document.getElementById('pSub').textContent = 'Uncalibrated (capture Buffer A & B below)';
-    }
-    setBadge('pSt', d.ph_state);
-
+    applyMoisture(d.moisture_pct, d.moisture_mv, d.moisture_state);
+    applyPh(d.ph, d.ph_mv, d.ph_state);
     document.getElementById('tVal').textContent = d.temp_c !== null ? d.temp_c.toFixed(2) + ' C' : '--';
     setBadge('tSt', d.temp_state);
-
-    document.getElementById('npkVal').textContent =
-      (d.n >= 0 ? 'N ' + d.n + '  P ' + d.p + '  K ' + d.k : 'N --  P --  K --');
-    document.getElementById('npkHex').textContent = 'Raw bytes: ' + d.npk_hex;
-    setBadge('nSt', d.npk_state);
-
+    applyNpk(d.n, d.p, d.k, d.npk_hex, d.npk_state);
     if (d.cal) {
       renderCalSnippet(d.cal);
       fillInputsIfEmpty(d.cal);
+    }
+    if (logIt) {
+      const mTxt = d.moisture_pct !== null ? d.moisture_pct.toFixed(1) + '%' : (d.moisture_mv !== null ? 'uncal ' + d.moisture_mv.toFixed(1) + 'mV' : 'off');
+      const pTxt = d.ph !== null ? 'pH ' + d.ph.toFixed(2) : (d.ph_mv !== null ? 'uncal ' + d.ph_mv.toFixed(1) + 'mV' : 'off');
+      const nTxt = d.n >= 0 ? ('N=' + d.n + ' P=' + d.p + ' K=' + d.k + ' mg/kg') : d.npk_state;
+      pushLog('ALL | Moisture: ' + mTxt + ' | pH: ' + pTxt + ' | NPK: ' + nTxt);
     }
     document.getElementById('ts').textContent = 'Updated ' + new Date().toLocaleTimeString();
   } catch (e) {
     document.getElementById('ts').textContent = 'Error: ' + e;
   }
+}
+async function liveTick() {
+  if (!liveMode || liveBusy) return;
+  liveBusy = true;
+  try {
+    if (liveMode === 'all') {
+      await doRead(true);
+    } else {
+      const r = await fetch('/api/live?sensor=' + encodeURIComponent(liveMode));
+      const d = await r.json();
+      if (liveMode === 'moisture') {
+        applyMoisture(d.pct, d.mv, d.state);
+        pushLog(d.text);
+      } else if (liveMode === 'ph') {
+        applyPh(d.ph, d.mv, d.state);
+        pushLog(d.text);
+      } else if (liveMode === 'npk') {
+        applyNpk(d.n, d.p, d.k, d.hex, d.state);
+        pushLog(d.text);
+      }
+      document.getElementById('ts').textContent = 'Live ' + liveMode.toUpperCase() + ' ' + new Date().toLocaleTimeString();
+    }
+  } catch (e) {
+    pushLog('Error: ' + e);
+  } finally {
+    liveBusy = false;
+  }
+}
+function startLive(mode) {
+  stopLive(true);
+  liveMode = mode;
+  updateLiveButtons();
+  pushLog('--- Started live ' + mode.toUpperCase() + ' test ---');
+  const ms = (mode === 'moisture' || mode === 'ph') ? 500 : (mode === 'npk' ? 1000 : 1500);
+  liveTick();
+  liveTimer = setInterval(liveTick, ms);
+}
+function stopLive(silent) {
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  if (liveMode && !silent) pushLog('--- Stopped live ' + liveMode.toUpperCase() + ' test ---');
+  liveMode = null;
+  updateLiveButtons();
+  if (!silent) document.getElementById('ts').textContent = 'Stopped';
 }
 async function capMoisture(inputId, msgId) {
   setMsg(msgId, 'Averaging 32 moisture samples...');
@@ -282,7 +367,7 @@ async function saveMoisture() {
     const d = await r.json();
     if (!d.ok) { setMsg('mMsg', d.error || 'Save failed', 'errtxt'); return; }
     setMsg('mMsg', 'Saved to ESP32 flash! Live % is active.', 'oktxt');
-    doRead();
+    doRead(false);
   } catch (e) { setMsg('mMsg', 'Error: ' + e, 'errtxt'); }
 }
 async function clearMoisture() {
@@ -290,7 +375,7 @@ async function clearMoisture() {
   document.getElementById('inDry').value = '';
   document.getElementById('inWet').value = '';
   setMsg('mMsg', 'Moisture calibration cleared.');
-  doRead();
+  doRead(false);
 }
 async function savePh() {
   const mvA = document.getElementById('inPhMvA').value;
@@ -305,7 +390,7 @@ async function savePh() {
     const d = await r.json();
     if (!d.ok) { setMsg('pMsg', d.error || 'Save failed', 'errtxt'); return; }
     setMsg('pMsg', 'Saved to ESP32 flash! Live pH is active.', 'oktxt');
-    doRead();
+    doRead(false);
   } catch (e) { setMsg('pMsg', 'Error: ' + e, 'errtxt'); }
 }
 async function clearPh() {
@@ -313,20 +398,10 @@ async function clearPh() {
   document.getElementById('inPhMvA').value = '';
   document.getElementById('inPhMvB').value = '';
   setMsg('pMsg', 'pH calibration cleared.');
-  doRead();
-}
-function toggleAuto() {
-  const btn = document.getElementById('btnAuto');
-  if (timer) {
-    clearInterval(timer); timer = null;
-    btn.textContent = 'Auto: OFF'; btn.className = 'sec';
-  } else {
-    doRead();
-    timer = setInterval(doRead, 2000);
-    btn.textContent = 'Auto: ON (2s)'; btn.className = '';
-  }
+  doRead(false);
 }
 async function doScan() {
+  stopLive(true);
   const out = document.getElementById('scanOut');
   const btn = document.getElementById('btnScan');
   btn.disabled = true;
@@ -340,7 +415,7 @@ async function doScan() {
     btn.disabled = false;
   }
 }
-doRead();
+doRead(false);
 </script>
 </body>
 </html>)HTML";
@@ -378,6 +453,87 @@ static void handleRead() {
   json += "\"ph_val_b\":" + jsonNum(phCal.valB);
   json += "}}";
   server.send(200, "application/json", json);
+}
+
+static void handleLive() {
+  String sensor = server.arg("sensor");
+  if (sensor == "moisture") {
+    float mv = moistureInputMillivolts();
+    float pct = NAN;
+    const char* st = "not_installed";
+    String text = "Moisture: disabled";
+    if (SensorSettings::moistureEnabled) {
+      if (!validAdcMillivolts(mv)) {
+        st = "error";
+        text = "Moisture: INVALID (check wiring/power)";
+      } else if (hasMoistureCalibration()) {
+        pct = computeMoisturePercent(mv, activeMoistureDryMv(), activeMoistureWetMv());
+        if (isfinite(pct)) {
+          st = "ok";
+          text = "Moisture: " + String(pct, 1) + " % (" + String(mv, 1) + " mV)";
+        } else {
+          st = "error";
+          text = "Moisture: OUT OF RANGE (" + String(mv, 1) + " mV)";
+        }
+      } else {
+        st = "unknown";
+        text = "Moisture: uncalibrated (" + String(mv, 1) + " mV)";
+      }
+    }
+    String json = "{\"mv\":" + jsonNum(mv) + ",\"pct\":" + jsonNum(pct) +
+                  ",\"state\":\"" + st + "\",\"text\":\"" + jsonEscape(text) + "\"}";
+    server.send(200, "application/json", json);
+    return;
+  }
+
+  if (sensor == "ph") {
+    float mv = phInputMillivolts();
+    float ph = NAN;
+    const char* st = "not_installed";
+    String text = "pH: disabled";
+    if (SensorSettings::phEnabled) {
+      if (!validAdcMillivolts(mv)) {
+        st = "error";
+        text = "pH: INVALID (check wiring/power)";
+      } else if (hasPhCalibration()) {
+        float raw = computePhFromMillivolts(mv, activePhCalibration());
+        ph = (isfinite(raw) && phCorrectionReady()) ? correctedPh(raw, phOffset()) : NAN;
+        if (isfinite(ph)) {
+          st = "ok";
+          text = "pH: " + String(ph, 2) + " (" + String(mv, 1) + " mV)";
+        } else {
+          st = "error";
+          text = "pH: OUT OF RANGE (" + String(mv, 1) + " mV)";
+        }
+      } else {
+        st = "unknown";
+        text = "pH: uncalibrated (" + String(mv, 1) + " mV)";
+      }
+    }
+    String json = "{\"mv\":" + jsonNum(mv) + ",\"ph\":" + jsonNum(ph) +
+                  ",\"state\":\"" + st + "\",\"text\":\"" + jsonEscape(text) + "\"}";
+    server.send(200, "application/json", json);
+    return;
+  }
+
+  if (sensor == "npk") {
+    SensorReading r;
+    readNpk(r);
+    String text;
+    if (r.nitrogenRaw >= 0) {
+      text = "NPK: N=" + String(r.nitrogenRaw) + " mg/kg | P=" + String(r.phosphorusRaw) +
+             " mg/kg | K=" + String(r.potassiumRaw) + " mg/kg";
+    } else {
+      text = "NPK: " + String(npkState()) + " | raw=" + npkLastHex();
+    }
+    String json = "{\"n\":" + String(r.nitrogenRaw) + ",\"p\":" + String(r.phosphorusRaw) +
+                  ",\"k\":" + String(r.potassiumRaw) + ",\"state\":\"" + jsonEscape(npkState()) +
+                  "\",\"hex\":\"" + jsonEscape(npkLastHex()) + "\",\"text\":\"" + jsonEscape(text) + "\"}";
+    server.send(200, "application/json", json);
+    return;
+  }
+
+  server.send(400, "application/json", "{\"error\":\"Unknown sensor\"}");
 }
 
 static void handleSample() {
@@ -454,6 +610,7 @@ void beginTempWebMonitor() {
   WiFi.softAP(kSsid, kPass);
   server.on("/", HTTP_GET, handleRoot);
   server.on("/api/read", HTTP_GET, handleRead);
+  server.on("/api/live", HTTP_GET, handleLive);
   server.on("/api/sample", HTTP_GET, handleSample);
   server.on("/api/cal/moisture", HTTP_GET, handleSaveMoisture);
   server.on("/api/cal/moisture/clear", HTTP_GET, handleClearMoisture);

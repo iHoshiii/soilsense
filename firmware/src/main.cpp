@@ -88,7 +88,7 @@ void setup() {
 #endif
   Serial.println(ready ? "microSD ready." : "microSD unavailable.");
   printHelp();
-  Serial.println("Moisture voltage stream starts automatically.");
+  Serial.println("Type moisture, ph, npk, temp, or all to start a live real-time test (q to stop).");
 }
 
 void loop() {

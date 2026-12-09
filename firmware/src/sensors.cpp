@@ -131,6 +131,15 @@ float capturePhMillivolts() {
   return stableMillivolts(S::phPin);
 }
 
+float readTemperatureC() {
+  if (!S::temperatureEnabled) return NAN;
+  temperature.requestTemperatures();
+  float value = temperature.getTempCByIndex(0);
+  bool valid = isfinite(value) && value != DEVICE_DISCONNECTED_C && value >= -55 && value <= 125;
+  temperatureStatus = valid ? "ok" : "error";
+  return valid ? value : NAN;
+}
+
 const char* phState() { return phStatus; }
 const char* moistureState() { return moistureStatus; }
 const char* temperatureState() { return temperatureStatus; }
