@@ -1,8 +1,10 @@
 #include "sensors.h"
-#include "sensor_settings.h"
+#include "calibration_math.h"
+#include "npk.h"
 #include "ph_correction.h"
 #include "ph_offset_math.h"
-#include "npk.h"
+#include "sensor_calibration.h"
+#include "sensor_settings.h"
 #include <DallasTemperature.h>
 #include <OneWire.h>
 
@@ -14,22 +16,37 @@ static const char* moistureStatus = "not_installed";
 static const char* temperatureStatus = "not_installed";
 
 static bool adcPin(int pin) { return pin >= 32 && pin <= 39; }
-static bool phCalibrated() {
-  return isfinite(S::phMillivoltsA) && isfinite(S::phMillivoltsB) && S::phMillivoltsA != S::phMillivoltsB
-      && isfinite(S::phValueA) && isfinite(S::phValueB) && S::phValueA >= 0 && S::phValueA <= 14
-      && S::phValueB >= 0 && S::phValueB <= 14 && S::phValueA != S::phValueB;
-}
-static bool moistureCalibrated() {
-  return isfinite(S::moistureDryMillivolts) && isfinite(S::moistureWetMillivolts)
-      && S::moistureDryMillivolts != S::moistureWetMillivolts;
-}
+
 static float millivolts(int pin) {
   uint32_t sum = 0;
   for (int sample = 0; sample < 16; ++sample) { sum += analogReadMilliVolts(pin); delay(2); }
   return sum / 16.0f;
 }
 
+// Trimmed average of 32 ADC readings (drops 4 lowest and 4 highest) for stable calibration capture.
+static float stableMillivolts(int pin) {
+  constexpr int count = 32;
+  uint32_t samples[count];
+  for (int i = 0; i < count; ++i) {
+    samples[i] = analogReadMilliVolts(pin);
+    delay(5);
+  }
+  for (int i = 1; i < count; ++i) {
+    uint32_t key = samples[i];
+    int j = i - 1;
+    while (j >= 0 && samples[j] > key) {
+      samples[j + 1] = samples[j];
+      --j;
+    }
+    samples[j + 1] = key;
+  }
+  uint32_t sum = 0;
+  for (int i = 4; i < count - 4; ++i) sum += samples[i];
+  return sum / float(count - 8);
+}
+
 void beginSensors() {
+  beginSensorCalibration();
   beginNpk();
   if (S::temperatureEnabled) {
     bus.begin(S::temperaturePin);
@@ -59,24 +76,35 @@ SensorReading readSensors() {
   if (S::phEnabled && adcPin(S::phPin)) {
     float voltage = millivolts(S::phPin);
     Serial.printf("pH input: %.1f mV\n", voltage);
-    phStatus = voltage > 50 && voltage < 3050 ? "unknown" : "error";
-    if (phCalibrated() && String(phStatus) != "error") {
-      float value = S::phValueA + (voltage - S::phMillivoltsA) * (S::phValueB - S::phValueA) / (S::phMillivoltsB - S::phMillivoltsA);
-      float corrected = phCorrectionReady() ? correctedPh(value, phOffset()) : NAN;
+    bool validVoltage = validAdcMillivolts(voltage);
+    phStatus = validVoltage ? "unknown" : "error";
+    if (hasPhCalibration() && validVoltage) {
+      float value = computePhFromMillivolts(voltage, activePhCalibration());
+      float corrected = (isfinite(value) && phCorrectionReady()) ? correctedPh(value, phOffset()) : NAN;
       Serial.printf("pH before offset: %.6f | Offset: %+.6f\n", value, phOffset());
       if (isfinite(corrected)) {
-        reading.ph = corrected; reading.phBeforeOffset = value; reading.phAppliedOffset = phOffset(); phStatus = "ok";
-      } else phStatus = "error";
+        reading.ph = corrected;
+        reading.phBeforeOffset = value;
+        reading.phAppliedOffset = phOffset();
+        phStatus = "ok";
+      } else {
+        phStatus = "error";
+      }
     }
   }
   if (S::moistureEnabled && adcPin(S::moisturePin)) {
     float voltage = millivolts(S::moisturePin);
     Serial.printf("Moisture input: %.1f mV\n", voltage);
-    moistureStatus = voltage > 50 && voltage < 3050 ? "unknown" : "error";
-    if (moistureCalibrated() && String(moistureStatus) != "error") {
-      float value = 100 * (voltage - S::moistureDryMillivolts) / (S::moistureWetMillivolts - S::moistureDryMillivolts);
-      if (isfinite(value) && value >= 0 && value <= 100) { reading.moisture = value; moistureStatus = "ok"; }
-      else moistureStatus = "error";
+    bool validVoltage = validAdcMillivolts(voltage);
+    moistureStatus = validVoltage ? "unknown" : "error";
+    if (hasMoistureCalibration() && validVoltage) {
+      float value = computeMoisturePercent(voltage, activeMoistureDryMv(), activeMoistureWetMv());
+      if (isfinite(value)) {
+        reading.moisture = value;
+        moistureStatus = "ok";
+      } else {
+        moistureStatus = "error";
+      }
     }
   }
   readNpk(reading);
@@ -91,6 +119,16 @@ float moistureInputMillivolts() {
 float phInputMillivolts() {
   if (!S::phEnabled || !adcPin(S::phPin)) return NAN;
   return millivolts(S::phPin);
+}
+
+float captureMoistureMillivolts() {
+  if (!S::moistureEnabled || !adcPin(S::moisturePin)) return NAN;
+  return stableMillivolts(S::moisturePin);
+}
+
+float capturePhMillivolts() {
+  if (!S::phEnabled || !adcPin(S::phPin)) return NAN;
+  return stableMillivolts(S::phPin);
 }
 
 const char* phState() { return phStatus; }

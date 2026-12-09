@@ -11,6 +11,8 @@ void beginSensors();
 SensorReading readSensors();
 float moistureInputMillivolts();
 float phInputMillivolts();
+float captureMoistureMillivolts();
+float capturePhMillivolts();
 inline bool hasMeasurement(const SensorReading& reading) {
   return isfinite(reading.ph) || isfinite(reading.moisture) || isfinite(reading.temperature)
       || reading.nitrogenRaw >= 0;
