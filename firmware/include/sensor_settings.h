@@ -3,7 +3,7 @@
 
 namespace SensorSettings {
 // Enable each input only after checking the purchased board and sensor wiring.
-constexpr bool temperatureEnabled = false;
+constexpr bool temperatureEnabled = true;
 constexpr int temperaturePin = 4;
 constexpr bool phEnabled = true;
 constexpr int phPin = 34;
