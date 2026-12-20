@@ -73,22 +73,26 @@ def _wire_ph_divider(wire_col, mats):
     add_flat_jumper_xy("Clean_PH_to_D34", "J16", hole_xy("J", 16), "J28", hole_xy("J", 28), [(-0.0154, y16), (-0.0154, y28)], 0.0016, mats["blue"], wire_col, mats)
 
 def _wire_buttons_and_oled(wire_col, mats):
-    # Scan (D32=J30) and View (D33=J31) buttons grounded straight to LEFT - rail.
+    # Mount Scan (rows 42-44) and View (rows 47-49) buttons directly straddling the breadboard center trench.
     z_top = spec.BODY_TOP
-    scan_btn = _build_tactile_button("Clean_Scan", "SCAN (Blue)", -0.052, -0.002, mats["btn_blue"], wire_col, mats, mats["violet"], mats["black"])
-    view_btn = _build_tactile_button("Clean_View", "VIEW (White)", -0.052, -0.025, mats["silk_white"], wire_col, mats, mats["violet"], mats["black"])
+    for bname, r_top, r_bot, cmat, esp_row, gnd_row in (
+        ("Scan", 42, 44, mats["btn_blue"], 30, 44),
+        ("View", 47, 49, mats["silk_white"], 31, 49),
+    ):
+        for r in (r_top, r_bot):
+            claim_hole(f"F{r}", "Btn_" + bname)
+            claim_hole(f"E{r}", "Btn_" + bname)
+        _, y_t = hole_xy("F", r_top)
+        _, y_b = hole_xy("F", r_bot)
+        ymid = (y_t + y_b) * 0.5
+        add_box(f"Clean_{bname}_Body", (0.0, ymid, z_top + 0.0020), (0.0078, 0.0066, 0.0040), mats["probe_body"], wire_col)
+        add_cylinder(f"Clean_{bname}_Cap", (0.0, ymid, z_top + 0.0056), 0.0024, 0.0032, cmat, wire_col)
+        _, y_esp = hole_xy("J", esp_row)
+        x_lane = -0.0154 if bname == "Scan" else -0.0132
+        add_flat_jumper_xy(f"Clean_{bname}_IO", f"J{r_top}", hole_xy("J", r_top), f"J{esp_row}", hole_xy("J", esp_row), [(x_lane, y_t), (x_lane, y_esp)], 0.0016, mats["violet"], wire_col, mats)
+        add_flat_jumper_xy(f"Clean_{bname}_GND", f"J{r_bot}", hole_xy("J", r_bot), f"L-{gnd_row}", rail_xy("L", "-", gnd_row), [], 0.0014, mats["black"], wire_col, mats)
 
-    p_j30 = add_term_plug("Clean_Scan_IO", "J", 30, wire_col, mats, mats["violet"])
-    add_wire("Clean_W_Scan_IO", [p_j30, (-0.030, scan_btn["UR"][1], z_top + 0.011), scan_btn["UR"]], mats["violet"], wire_col)
-    p_sg = add_rail_plug("Clean_Scan_GND", "L", "-", 29, wire_col, mats, mats["black"])
-    add_wire("Clean_W_Scan_GND", [p_sg, (-0.032, scan_btn["LR"][1], 0.008), scan_btn["LR"]], mats["black"], wire_col)
-
-    p_j31 = add_term_plug("Clean_View_IO", "J", 31, wire_col, mats, mats["violet"])
-    add_wire("Clean_W_View_IO", [p_j31, (-0.030, view_btn["UR"][1], z_top + 0.011), view_btn["UR"]], mats["violet"], wire_col)
-    p_vg = add_rail_plug("Clean_View_GND", "L", "-", 35, wire_col, mats, mats["black"])
-    add_wire("Clean_W_View_GND", [p_vg, (-0.032, view_btn["LR"][1], 0.008), view_btn["LR"]], mats["black"], wire_col)
-
-    # Direct-mount OLED on J51..J54 with ultra-short rail power and I2C jumpers to D22/D21.
+    # Direct-mount 0.96" OLED on J51..J54 with ultra-short rail power and I2C jumpers to D22/D21.
     for row in (51, 52, 53, 54):
         claim_hole(f"J{row}", "OLED")
     _build_oled_direct(wire_col, mats)

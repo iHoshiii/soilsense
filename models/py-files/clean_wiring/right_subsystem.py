@@ -6,7 +6,9 @@ from breadboard_840.moisture_wiring import _build_moisture_sensor
 from breadboard_840.npk_modules import build_power_manager
 from breadboard_840.temp_wiring import _build_ds18b20_probe
 from breadboard_840.wire_utils import add_box, add_cylinder, add_text_label, add_wire, hole_xy
+from enclosure_v2.solar_and_wires import build_solar_panel
 from .left_subsystem import _add_ceramic_cap
+from .sd_module import wire_sd_card_clean
 from .rail_utils import add_flat_jumper_xy, add_rail_plug, add_term_plug, claim_hole, rail_xy
 
 def _build_ds18b20_clean(wire_col, mats):
@@ -60,23 +62,28 @@ def _wire_esp32_and_power(wire_col, mats):
     p_gnd = add_rail_plug("Clean_PM_GND", "L", "-", 6, wire_col, mats, mats["black"])
     add_wire("Clean_W_PM_GND", [p_gnd, (0.002, 0.067, z_top + 0.014), (pm["GND"][0] - 0.006, pm["GND"][1], 0.012), pm["GND"]], mats["black"], wire_col)
 
+    # Solar panel (6V/10W) wired to Power Manager SOLAR IN: red -> +, black -> GND.
+    solar = build_solar_panel(0.118, 0.010, 0.0005, 0.038, 0.042, wire_col, mats, prefix="Clean_Solar")
+    add_wire("Clean_Solar_Red_Pos", [(0.096, 0.043, 0.010), (0.098, 0.043, 0.010), (0.097, 0.022, 0.009), solar["pos"]], mats["red"], wire_col, 0.00070)
+    add_wire("Clean_Solar_Blk_GND", [(0.096, 0.037, 0.010), (0.097, 0.037, 0.010), (0.096, 0.016, 0.008), solar["gnd"]], mats["black"], wire_col, 0.00070)
+
 def _wire_moisture_clean(wire_col, mats):
-    # Wire SEN0308 moisture sensor cleanly to RIGHT rails (3.3V, GND) and ESP32 D35 (H29) + 100nF cap.
+    # Bundle all 4 SEN0308 leads cleanly at rows 41-46 right, with 100nF cap and flat jumper to D35 (H29).
     moist = _build_moisture_sensor(wire_col, mats)
     z_top = spec.BODY_TOP
-    p_sig = add_term_plug("Clean_Moist_Sig", "F", 20, wire_col, mats, mats["yellow"])
-    add_wire("Clean_W_Moist_Yel", [p_sig, (0.022, 0.029, z_top + 0.015), (0.095, 0.014, 0.012), moist["yellow"]], mats["yellow"], wire_col)
-    _, y20 = hole_xy("H", 20)
+    p_sig = add_term_plug("Clean_Moist_Sig", "A", 41, wire_col, mats, mats["yellow"])
+    add_wire("Clean_W_Moist_Yel", [p_sig, (0.085, -0.021, 0.012), moist["yellow"]], mats["yellow"], wire_col)
+    _, y41 = hole_xy("D", 41)
     _, y29 = hole_xy("H", 29)
-    add_flat_jumper_xy("Clean_Moist_to_D35", "H20", hole_xy("H", 20), "H29", hole_xy("H", 29), [(-0.0096, y20), (-0.0096, y29)], 0.0014, mats["yellow"], wire_col, mats)
-    _add_ceramic_cap("Clean_Cap_Moist", "J20", hole_xy("J", 20), "L-20", rail_xy("L", "-", 20), wire_col, mats)
+    add_flat_jumper_xy("Clean_Moist_to_D35", "D41", hole_xy("D", 41), "H29", hole_xy("H", 29), [(-0.0016, y41), (-0.0016, y29)], 0.0014, mats["yellow"], wire_col, mats)
+    _add_ceramic_cap("Clean_Cap_Moist", "B41", hole_xy("B", 41), "R-41", rail_xy("R", "-", 41), wire_col, mats)
 
     p_b1 = add_rail_plug("Clean_Moist_G1", "R", "-", 42, wire_col, mats, mats["black"])
-    add_wire("Clean_W_Moist_B1", [p_b1, (0.085, -0.026, 0.012), moist["black1"]], mats["black"], wire_col)
+    add_wire("Clean_W_Moist_B1", [p_b1, (0.085, -0.025, 0.012), moist["black1"]], mats["black"], wire_col)
     p_b2 = add_rail_plug("Clean_Moist_G2", "R", "-", 44, wire_col, mats, mats["black"])
     add_wire("Clean_W_Moist_B2", [p_b2, (0.085, -0.029, 0.011), moist["black2"]], mats["black"], wire_col)
     p_r = add_rail_plug("Clean_Moist_3V3", "R", "+", 46, wire_col, mats, mats["red"])
-    add_wire("Clean_W_Moist_Red", [p_r, (0.085, -0.036, 0.012), moist["red"]], mats["red"], wire_col)
+    add_wire("Clean_W_Moist_Red", [p_r, (0.085, -0.034, 0.012), moist["red"]], mats["red"], wire_col)
 
 def _build_clean_legends(label_col, mats):
     left_lines = (
@@ -105,3 +112,4 @@ def build_clean_right_subsystems(wire_col, label_col, mats):
     _build_ds18b20_clean(wire_col, mats)
     _wire_esp32_and_power(wire_col, mats)
     _wire_moisture_clean(wire_col, mats)
+    wire_sd_card_clean(wire_col, mats)
