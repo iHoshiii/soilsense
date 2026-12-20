@@ -36,21 +36,20 @@ def build_solar_panel(cx, cy, z_base, w, h, col, mats, prefix="Solar", parent=No
     }
 
 def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
-    # Route internal harnesses through divider notches, top-mounted solar down lid slot, and probes out bottom.
-    z_div = spec.FLOOR + 0.022
-    z_slot = spec.BASE_H - 0.008
+    # Route internal harnesses through divider notches, high-deck solar down lid slot, and probes out bottom.
+    z_div = spec.FLOOR + 0.017
 
-    # 1. Solar Panel mounted directly ON TOP of the lid; red (+) and black (GND) drop down into SOLAR IN.
+    # 1. Solar Panel mounted on Right High Deck inside 4 detachable corner locks; leads drop into SOLAR IN.
     sx, sy = spec.SOLAR_LID_XY
     sw, sh = spec.SOLAR_LID_WH
-    solar = build_solar_panel(sx, sy, spec.TOTAL_H + 0.0003, sw - 0.0016, sh - 0.0016, col, mats, parent=lid_obj)
+    solar = build_solar_panel(sx, sy, spec.TOTAL_H_HIGH + 0.0002, sw - 0.0004, sh - 0.0004, col, mats, parent=lid_obj)
     pm_solar_pos = (0.064, spec.SOLAR_Y + 0.0028, spec.FLOOR + 0.012)
     pm_solar_gnd = (0.064, spec.SOLAR_Y - 0.0028, spec.FLOOR + 0.012)
     add_wire("Enc_Solar_Red_Pos", [
-        pm_solar_pos, (spec.SOLAR_SLOT_XY[0], spec.SOLAR_Y + 0.0028, spec.BASE_H - 0.006), solar["under_pos"],
+        pm_solar_pos, (spec.SOLAR_SLOT_XY[0], spec.SOLAR_Y + 0.0028, spec.BASE_H_HIGH - 0.005), solar["under_pos"],
     ], mats["red"], col, 0.00080)
     add_wire("Enc_Solar_Black_GND", [
-        pm_solar_gnd, (spec.SOLAR_SLOT_XY[0], spec.SOLAR_Y - 0.0028, spec.BASE_H - 0.006), solar["under_gnd"],
+        pm_solar_gnd, (spec.SOLAR_SLOT_XY[0], spec.SOLAR_Y - 0.0028, spec.BASE_H_HIGH - 0.005), solar["under_gnd"],
     ], mats["black"], col, 0.00080)
 
     # 2. Battery pack (2 red + 2 black) through top divider notch (_Pass_BatPM) + white 4-pin plug to Power Manager.
@@ -59,9 +58,9 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
         x = 0.036 + dx
         add_wire(f"Enc_BatLead_{idx}", [(x, 0.034, 0.016), (x, spec.DIV_Y_TOP, z_div + 0.001), (x, 0.016, 0.011)], mats[ckey], col, 0.00065)
 
-    # 3. Power Manager 5V OUT (5V red, GND black) through center divider notch (_Pass_PMBB) to breadboard rails.
-    add_wire("Enc_PM_5V_to_BB", [(0.006, -0.004, 0.012), (-0.0085, -0.004, z_div), (-0.065, -0.004, 0.016), (-0.065, 0.050, 0.015)], mats["red"], col, 0.00080)
-    add_wire("Enc_PM_GND_to_BB", [(0.006, -0.011, 0.012), (-0.0085, -0.011, z_div), (-0.062, -0.011, 0.016), (-0.062, 0.044, 0.015)], mats["black"], col, 0.00080)
+    # 3. Power Manager 5V OUT (5V red, GND black) through center divider notch (_Pass_PMBB) above ESP32 to rails.
+    add_wire("Enc_PM_5V_to_BB", [(0.006, -0.004, 0.012), (-0.0085, -0.004, z_div), (-0.014, 0.030, 0.016), (-0.065, 0.030, 0.016), (-0.065, 0.052, 0.015)], mats["red"], col, 0.00080)
+    add_wire("Enc_PM_GND_to_BB", [(0.006, -0.011, 0.012), (-0.0085, -0.011, z_div), (-0.016, 0.028, 0.016), (-0.062, 0.028, 0.016), (-0.062, 0.046, 0.015)], mats["black"], col, 0.00080)
 
     # 4. Internal sensor harnesses through bottom center divider notch (_Pass_PHBB): TTL485, pH, and microSD SPI.
     for idx, (dy, ckey, ty) in enumerate((
@@ -84,22 +83,41 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
     )):
         add_wire(f"Enc_BB_Jmp_{idx}", [(x_off, y0, 0.015), (x_off, (y0 + y1) * 0.5, 0.018), (x_off, y1, 0.015)], mats[ckey], col, 0.00055)
 
-    # 6. External probes exiting cleanly through the center of all 4 bottom wall U-slots (-Y wall).
-    z_exit = spec.BASE_H - 0.020
-    add_cylinder("Enc_Ext_PH_Probe", (0.031, -0.122, 0.0154), 0.0046, 0.042, mats["probe_body"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_text_label("Enc_ExtLbl_PH", "pH PROBE", (0.031, -0.148, 0.015), 0.0026, mats["silk_white"], col)
+    # 6. Realistic external probes exiting cleanly through the center of the 4 snug clamshell ports.
+    z_exit_low = 0.0145
+    z_exit_high = 0.0185
 
-    add_wire("Enc_Ext_NPK_Yel", [(0.002, -0.082, 0.015), (0.003, -0.092, z_exit), (0.003, -0.104, z_exit), (0.003, -0.120, 0.009)], mats["yellow"], col, 0.00065)
-    add_wire("Enc_Ext_NPK_Blu", [(0.006, -0.082, 0.015), (0.005, -0.092, z_exit), (0.005, -0.104, z_exit), (0.005, -0.120, 0.009)], mats["blue"], col, 0.00065)
-    add_box("Enc_Ext_NPK_Head", (0.004, -0.132, 0.007), (0.024, 0.022, 0.010), mats["probe_body"], col)
-    add_text_label("Enc_ExtLbl_NPK", "NPK", (0.004, -0.150, 0.013), 0.0026, mats["silk_white"], col)
+    # Liquid pH BNC electrode: silver BNC plug + rubber boot -> coax cable fanned right -> electrode + blue cap.
+    add_cylinder("Enc_BNC_Plug", (0.031, -0.104, 0.0154), 0.0056, 0.010, mats["metal"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_cylinder("Enc_BNC_Boot", (0.031, -0.112, 0.0154), 0.0038, 0.007, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_wire("Enc_PH_Coax", [(0.031, -0.115, 0.0154), (0.042, -0.126, 0.010), (0.056, -0.134, 0.007)], mats["probe_body"], col, 0.0018)
+    add_cylinder("Enc_PH_Body", (0.056, -0.166, 0.0065), 0.0056, 0.064, mats["probe_body"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_cylinder("Enc_PH_Cap", (0.056, -0.202, 0.0065), 0.0060, 0.014, mats["btn_blue"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_text_label("Enc_ExtLbl_PH", "pH ELECTRODE", (0.056, -0.216, 0.012), 0.0026, mats["silk_white"], col)
 
+    # 3-Pin RS485 Soil NPK Probe: cable through NPK clamp -> fanned slightly right -> epoxy head + 3 steel prongs.
+    add_wire("Enc_NPK_Jacket", [(0.004, -0.092, z_exit_high), (0.004, -0.109, z_exit_high), (0.012, -0.125, 0.008)], mats["probe_body"], col, 0.0022)
+    add_wire("Enc_Ext_NPK_Yel", [(0.002, -0.082, 0.014), (0.003, -0.094, z_exit_high)], mats["yellow"], col, 0.00060)
+    add_wire("Enc_Ext_NPK_Blu", [(0.006, -0.082, 0.014), (0.005, -0.094, z_exit_high)], mats["blue"], col, 0.00060)
+    add_cylinder("Enc_NPK_Gland", (0.012, -0.126, 0.008), 0.0038, 0.009, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_box("Enc_NPK_Head", (0.012, -0.145, 0.007), (0.036, 0.030, 0.012), mats["probe_body"], col)
+    for idx, dx in enumerate((-0.011, 0.0, 0.011)):
+        add_cylinder(f"Enc_NPK_Prong_{idx}", (0.012 + dx, -0.186, 0.007), 0.0015, 0.052, mats["steel"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_text_label("Enc_ExtLbl_NPK", "NPK PROBE", (0.012, -0.218, 0.012), 0.0026, mats["silk_white"], col)
+
+    # DFRobot SEN0308 Capacitive Moisture Sensor: 4 leads through clamp -> collar + blade + 2 gold pads.
     for dx, ckey in ((-0.0018, "yellow"), (-0.0006, "black"), (0.0006, "black"), (0.0018, "red")):
-        add_wire("Enc_Ext_Moist_" + ckey + f"{dx:.4f}", [(-0.026 + dx, -0.072, 0.018), (-0.026 + dx, -0.092, z_exit), (-0.026 + dx, -0.104, z_exit), (-0.026 + dx, -0.120, 0.007)], mats[ckey], col, 0.00055)
-    add_box("Enc_Ext_Moist_Blade", (-0.026, -0.136, 0.004), (0.018, 0.032, 0.003), mats["probe_body"], col)
-    add_text_label("Enc_ExtLbl_Moist", "MOISTURE", (-0.026, -0.158, 0.008), 0.0026, mats["silk_white"], col)
+        add_wire("Enc_Ext_Moist_" + ckey + f"{dx:.4f}", [(-0.026 + dx, -0.072, 0.016), (-0.026 + dx, -0.092, z_exit_low), (-0.026 + dx, -0.109, z_exit_low), (-0.030 + dx, -0.125, 0.006)], mats[ckey], col, 0.00055)
+    add_box("Enc_Moist_Collar", (-0.030, -0.132, 0.0065), (0.022, 0.016, 0.008), mats["ic_black"], col)
+    add_box("Enc_Moist_Blade", (-0.030, -0.170, 0.0030), (0.020, 0.068, 0.0024), mats["probe_body"], col)
+    for dx in (-0.0042, 0.0042):
+        add_box(f"Enc_Moist_Gold_{dx:.4f}", (-0.030 + dx, -0.174, 0.0044), (0.0042, 0.048, 0.0004), mats["gold"], col)
+    add_text_label("Enc_ExtLbl_Moist", "MOISTURE", (-0.030, -0.210, 0.008), 0.0026, mats["silk_white"], col)
 
-    for dx, ckey in ((-0.0012, "yellow"), (0.0, "red"), (0.0012, "black")):
-        add_wire("Enc_Ext_Temp_" + ckey, [(-0.036 + dx, 0.034, 0.020), (-0.052 + dx, -0.088, z_exit), (-0.052 + dx, -0.104, z_exit), (-0.052 + dx, -0.120, 0.006)], mats[ckey], col, 0.00050)
-    add_cylinder("Enc_Ext_Temp_Probe", (-0.052, -0.136, 0.006), 0.0030, 0.032, mats["steel"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_text_label("Enc_ExtLbl_Temp", "TEMP", (-0.052, -0.158, 0.010), 0.0026, mats["silk_white"], col)
+    # DS18B20 Waterproof Temp Probe: routed along left wall clear of OLED -> jacket through low slot -> steel tube.
+    for dx, ckey in ((-0.0010, "yellow"), (0.0, "red"), (0.0010, "black")):
+        add_wire("Enc_Ext_Temp_" + ckey, [(-0.036 + dx, 0.034, 0.016), (-0.071 + dx, 0.034, 0.015), (-0.071 + dx, -0.086, 0.015), (-0.052 + dx, -0.092, z_exit_low)], mats[ckey], col, 0.00050)
+    add_wire("Enc_Temp_Jacket", [(-0.052, -0.092, z_exit_low), (-0.052, -0.109, z_exit_low), (-0.066, -0.127, 0.005)], mats["probe_body"], col, 0.0018)
+    add_cylinder("Enc_Temp_Shrink", (-0.066, -0.132, 0.005), 0.0034, 0.012, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_cylinder("Enc_Temp_Steel", (-0.066, -0.160, 0.005), 0.0030, 0.046, mats["steel"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_text_label("Enc_ExtLbl_Temp", "DS18B20", (-0.066, -0.192, 0.009), 0.0026, mats["silk_white"], col)
