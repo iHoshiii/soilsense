@@ -57,27 +57,27 @@ def setup_studio(scene, studio_col):
     _add_area_light("Fill_Light", studio_col, (0.20, 0.14, 0.22), (0.0, 0.0, 0.005), 0.75, 0.30, 0.20, (0.92, 0.96, 1.0))
     _add_area_light("Rim_Light", studio_col, (0.02, 0.24, 0.12), (0.0, 0.0, 0.005), 0.55, 0.32, 0.08, (1.0, 1.0, 1.0))
 
-    # Hero 3/4 camera framed cleanly on the full breadboard + sensors + Power Manager + battery pack.
+    # Hero 3/4 camera framed cleanly on breadboard + sensors + Power Manager + battery + solar + microSD.
     cam_data = bpy.data.cameras.new("Hero_Camera")
-    cam_data.lens = 50.0
+    cam_data.lens = 48.0
     cam_data.clip_start = 0.01
     cam_data.clip_end = 10.0
     cam_data.display_size = 0.025
     cam_obj = bpy.data.objects.new("Hero_Camera", cam_data)
-    cam_obj.location = (0.140, -0.285, 0.345)
-    _aim_at(cam_obj, (0.032, 0.008, 0.008))
+    cam_obj.location = (0.185, -0.345, 0.405)
+    _aim_at(cam_obj, (0.072, 0.002, 0.008))
     studio_col.objects.link(cam_obj)
     scene.camera = cam_obj
 
-    # Top-down orthographic camera centered cleanly across all hardware modules.
+    # Top-down orthographic camera centered cleanly across all hardware modules including solar panel.
     top_data = bpy.data.cameras.new("Top_Verify_Camera")
     top_data.type = "ORTHO"
-    top_data.ortho_scale = 0.314
+    top_data.ortho_scale = 0.410
     top_data.clip_start = 0.01
     top_data.clip_end = 10.0
     top_data.display_size = 0.025
     top_obj = bpy.data.objects.new("Top_Verify_Camera", top_data)
-    top_obj.location = (0.032, 0.000, 0.25)
+    top_obj.location = (0.076, 0.000, 0.25)
     top_obj.rotation_euler = (0.0, 0.0, 0.0)
     studio_col.objects.link(top_obj)
     return cam_obj, top_obj

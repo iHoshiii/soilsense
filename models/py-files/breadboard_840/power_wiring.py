@@ -79,3 +79,4 @@ def add_power_and_extra_wires(wire_col, label_col, mats):
         (-0.0098, y_g4),
         (-0.0098, y_h18),
     ], 0.0014, mats["white"], wire_col, mats)
+    return pm

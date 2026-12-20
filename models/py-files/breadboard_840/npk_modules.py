@@ -109,14 +109,20 @@ def build_power_manager(col, mats):
     add_text_label("PM_Lbl_5V", "5V", (tx + 0.0068, y_5v, z_top + 0.0002), 0.0021, mats["silk_white"], col, "LEFT")
     add_text_label("PM_Lbl_5VOut", "5V OUT", (tx + 0.0045, y_5v - 0.0065, z_top + 0.0002), 0.0021, mats["silk_white"], col, "LEFT")
 
-    # USB-C port and SOLAR IN / Bat terminals for quick visual recognition.
+    # USB-C port and SOLAR IN screw terminal block (+ top, GND bottom) on right edge.
     add_box("PM_USBC_Port", (cx + pcb_w * 0.5 - 0.003, cy + 0.014, z_top + 0.0018), (0.007, 0.009, 0.0036), mats["metal"], col)
-    add_box("PM_Solar_Block", (cx + pcb_w * 0.5 - 0.0042, cy - 0.016, z_top + 0.0048), (0.0076, 0.0124, 0.0096), mats["term_green"], col)
-    add_text_label("PM_Lbl_Solar", "SOLAR IN", (cx + pcb_w * 0.5 - 0.010, cy - 0.016, z_top + 0.0002), 0.0018, mats["silk_white"], col, "RIGHT")
+    sx = cx + pcb_w * 0.5 - 0.0042
+    sy = cy - 0.016
+    add_box("PM_Solar_Block", (sx, sy, z_top + 0.0048), (0.0076, 0.0124, 0.0096), mats["term_green"], col)
+    add_cylinder("PM_Screw_SolPos", (sx, sy + 0.0028, z_top + 0.0097), 0.0016, 0.0006, mats["brass"], col)
+    add_cylinder("PM_Screw_SolGnd", (sx, sy - 0.0028, z_top + 0.0097), 0.0016, 0.0006, mats["brass"], col)
+    add_text_label("PM_Lbl_Solar", "SOLAR IN", (cx + pcb_w * 0.5 - 0.010, sy, z_top + 0.0002), 0.0018, mats["silk_white"], col, "RIGHT")
     add_text_label("PM_Title_1", "POWER MANAGER", (cx, cy + pcb_h * 0.5 + 0.0055, z_top + 0.001), 0.0028, mats["silk_white"], col)
     add_text_label("PM_Title_2", "Waveshare (D)", (cx, cy - pcb_h * 0.5 + 0.0065, z_top + 0.0002), 0.0024, mats["silk_white"], col)
 
     return {
         "GND": (tx - 0.0038, y_gnd, z_top + 0.0050),
         "5V": (tx - 0.0038, y_5v, z_top + 0.0050),
+        "SOLAR_POS": (sx + 0.0038, sy + 0.0028, z_top + 0.0050),
+        "SOLAR_GND": (sx + 0.0038, sy - 0.0028, z_top + 0.0050),
     }

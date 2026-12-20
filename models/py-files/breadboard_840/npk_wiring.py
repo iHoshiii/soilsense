@@ -18,6 +18,7 @@ from .battery_wiring import add_battery_wiring
 from .moisture_wiring import add_moisture_wiring
 from .ph_oled_wiring import add_ph_and_oled_wiring
 from .esp32_module import add_esp32_devkit
+from .sd_solar_wiring import add_sd_and_solar_wiring
 
 def _add_splice_coupler(name, loc, mat_a, mat_b, col, mats):
     # Represent a neat breadboard-to-probe wire junction with dual color bands.
@@ -135,11 +136,12 @@ def build_npk_wiring(scene):
         ttl["B-"],
     ], mats["blue"], wire_col)
 
-    add_power_and_extra_wires(wire_col, label_col, mats)
+    pm = add_power_and_extra_wires(wire_col, label_col, mats)
     add_temp_sensor_wiring(wire_col, mats)
     add_button_wiring(wire_col, mats)
     add_battery_wiring(wire_col, mats)
     add_moisture_wiring(wire_col, mats)
     add_ph_and_oled_wiring(wire_col, mats)
+    add_sd_and_solar_wiring(wire_col, mats, pm)
     add_esp32_devkit(wire_col, mats)
     return wire_col
