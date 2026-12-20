@@ -45,12 +45,12 @@ def wire_sd_card_clean(wire_col, mats):
     sd = build_sd_card_board(0.072, -0.068, 0.0035, wire_col, mats, prefix="Clean_SD", header_left=True)
     z_top = spec.BODY_TOP
 
-    # SPI signals: MOSI->D23(C25), MISO->D19(C30), SCK->D18(C31), CS->D13(H37) via clean rows 56-59.
+    # SPI signals matching bench colors: MOSI(red)->D23, MISO(green)->D19, SCK(green)->D18, CS(red)->D13.
     spi_routes = (
-        ("MOSI", "orange", 56, ("C", 25), 0.0066, 0.0014),
+        ("MOSI", "red", 56, ("C", 25), 0.0066, 0.0014),
         ("MISO", "green", 57, ("C", 30), 0.0082, 0.0022),
-        ("SCK", "yellow", 58, ("C", 31), 0.0098, 0.0030),
-        ("CS", "violet", 59, ("H", 37), -0.0038, 0.0022),
+        ("SCK", "green", 58, ("C", 31), 0.0098, 0.0030),
+        ("CS", "red", 59, ("H", 37), -0.0038, 0.0022),
     )
     for pname, ckey, row_n, esp_pin, x_lane, z_clr in spi_routes:
         p_in = add_term_plug("Clean_SD_" + pname, "A", row_n, wire_col, mats, mats[ckey])

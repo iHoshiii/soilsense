@@ -7,37 +7,36 @@ from breadboard_840.npk_modules import build_power_manager
 from breadboard_840.temp_wiring import _build_ds18b20_probe
 from breadboard_840.wire_utils import add_box, add_cylinder, add_text_label, add_wire, hole_xy
 from enclosure_v2.solar_and_wires import build_solar_panel
-from .left_subsystem import _add_ceramic_cap
 from .sd_module import wire_sd_card_clean
 from .rail_utils import add_flat_jumper_xy, add_rail_plug, add_term_plug, claim_hole, rail_xy
 
 def _build_ds18b20_clean(wire_col, mats):
-    # Plug DS18B20 adapter cleanly into E18 (DAT), E19 (VCC), E20 (GND) above the ESP32.
-    for r, n in ((18, "DAT"), (19, "VCC"), (20, "GND")):
+    # Plug DS18B20 adapter cleanly into E16 (GND), E17 (VCC), E18 (DAT) clear of ESP32 antenna overhang.
+    for r, n in ((16, "GND"), (17, "VCC"), (18, "DAT")):
         claim_hole(f"E{r}", "DS18B20_" + n)
-    x_e, y_dat = hole_xy("E", 18)
-    _, y_vcc = hole_xy("E", 19)
-    _, y_gnd = hole_xy("E", 20)
+    x_e, y_gnd = hole_xy("E", 16)
+    _, y_vcc = hole_xy("E", 17)
+    _, y_dat = hole_xy("E", 18)
     z_top = spec.BODY_TOP
 
-    for n, py in (("DAT", y_dat), ("VCC", y_vcc), ("GND", y_gnd)):
+    for n, py in (("GND", y_gnd), ("VCC", y_vcc), ("DAT", y_dat)):
         add_box("Clean_TPin_" + n, (x_e, py, z_top - 0.0005), (0.0006, 0.0006, 0.0040), mats["metal"], wire_col)
     add_box("Clean_THdr", (x_e, y_vcc, z_top + 0.0014), (0.0024, 0.0076, 0.0026), mats["dupont"], wire_col)
     z_pcb = z_top + 0.0085
     add_box("Clean_TPCB", (x_e + 0.0004, y_vcc, z_pcb), (0.0016, 0.0118, 0.0120), mats["pcb_blue"], wire_col)
     tx, tz = x_e + 0.0026, z_pcb + 0.0018
     add_box("Clean_TTerm", (tx, y_vcc, tz), (0.0038, 0.0098, 0.0068), mats["term_green"], wire_col)
-    for n, py in (("DAT", y_dat), ("VCC", y_vcc), ("GND", y_gnd)):
+    for n, py in (("GND", y_gnd), ("VCC", y_vcc), ("DAT", y_dat)):
         add_cylinder("Clean_TScr_" + n, (tx, py, tz + 0.0035), 0.0009, 0.0005, mats["brass"], wire_col)
-    add_text_label("Clean_TLbl", "DS18B20", (tx, y_dat + 0.0065, tz + 0.0038), 0.0018, mats["silk_white"], wire_col)
+    add_text_label("Clean_TLbl", "DS18B20", (tx, y_gnd + 0.0065, tz + 0.0038), 0.0018, mats["silk_white"], wire_col)
 
-    # Probe leads and ultra-short rail + D4 signal jumpers.
+    # Probe leads and ultra-short rail (A16->R-16, A17->R+17) + D4 signal (D18->B35) jumpers.
     probe = _build_ds18b20_probe(wire_col, mats)
     ex = tx + 0.0019
-    for ckey, py, x_lane in (("yellow", y_dat, 0.032), ("red", y_vcc, 0.034), ("black", y_gnd, 0.036)):
+    for ckey, py, x_lane in (("black", y_gnd, 0.036), ("red", y_vcc, 0.034), ("yellow", y_dat, 0.032)):
         add_wire("Clean_W_Temp_" + ckey, [probe[ckey], (x_lane, 0.006, 0.012), (x_lane, py, tz + 0.002), (ex, py, tz)], mats[ckey], wire_col, 0.00055)
-    add_flat_jumper_xy("Clean_Temp_3V3", "A19", hole_xy("A", 19), "R+18", rail_xy("R", "+", 18), [], 0.0014, mats["red"], wire_col, mats)
-    add_flat_jumper_xy("Clean_Temp_GND", "A20", hole_xy("A", 20), "R-20", rail_xy("R", "-", 20), [], 0.0014, mats["black"], wire_col, mats)
+    add_flat_jumper_xy("Clean_Temp_GND", "A16", hole_xy("A", 16), "R-16", rail_xy("R", "-", 16), [], 0.0014, mats["black"], wire_col, mats)
+    add_flat_jumper_xy("Clean_Temp_3V3", "A17", hole_xy("A", 17), "R+17", rail_xy("R", "+", 17), [], 0.0014, mats["red"], wire_col, mats)
     _, y35 = hole_xy("B", 35)
     add_flat_jumper_xy("Clean_Temp_D4", "D18", hole_xy("D", 18), "B35", hole_xy("B", 35), [(0.0084, y_dat), (0.0084, y35)], 0.0014, mats["blue"], wire_col, mats)
 
@@ -68,15 +67,13 @@ def _wire_esp32_and_power(wire_col, mats):
     add_wire("Clean_Solar_Blk_GND", [(0.096, 0.037, 0.010), (0.097, 0.037, 0.010), (0.096, 0.016, 0.008), solar["gnd"]], mats["black"], wire_col, 0.00070)
 
 def _wire_moisture_clean(wire_col, mats):
-    # Bundle all 4 SEN0308 leads cleanly at rows 41-46 right, with 100nF cap and flat jumper to D35 (H29).
+    # Bundle all 4 SEN0308 leads cleanly at rows 41-46 right, with green flat jumper to D35 (H29).
     moist = _build_moisture_sensor(wire_col, mats)
-    z_top = spec.BODY_TOP
     p_sig = add_term_plug("Clean_Moist_Sig", "A", 41, wire_col, mats, mats["yellow"])
     add_wire("Clean_W_Moist_Yel", [p_sig, (0.085, -0.021, 0.012), moist["yellow"]], mats["yellow"], wire_col)
     _, y41 = hole_xy("D", 41)
     _, y29 = hole_xy("H", 29)
-    add_flat_jumper_xy("Clean_Moist_to_D35", "D41", hole_xy("D", 41), "H29", hole_xy("H", 29), [(-0.0016, y41), (-0.0016, y29)], 0.0014, mats["yellow"], wire_col, mats)
-    _add_ceramic_cap("Clean_Cap_Moist", "B41", hole_xy("B", 41), "R-41", rail_xy("R", "-", 41), wire_col, mats)
+    add_flat_jumper_xy("Clean_Moist_to_D35", "D41", hole_xy("D", 41), "H29", hole_xy("H", 29), [(-0.0016, y41), (-0.0016, y29)], 0.0014, mats["green"], wire_col, mats)
 
     p_b1 = add_rail_plug("Clean_Moist_G1", "R", "-", 42, wire_col, mats, mats["black"])
     add_wire("Clean_W_Moist_B1", [p_b1, (0.085, -0.025, 0.012), moist["black1"]], mats["black"], wire_col)
