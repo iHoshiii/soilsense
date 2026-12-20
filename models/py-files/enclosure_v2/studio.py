@@ -4,10 +4,11 @@ from mathutils import Vector
 from breadboard_840.materials import _make_pbr
 
 def build_enclosure_materials():
-    # Matte charcoal-slate PLA/PETG base and warm light-stone lid for high visual contrast.
+    # Matte charcoal-slate base, light-stone stepped lid, dark-graphite door/locks, and navy labels.
     return {
         "base": _make_pbr("Enclosure_Base_PETG", (0.14, 0.17, 0.20), roughness=0.48, vp_color=(0.24, 0.28, 0.32)),
         "lid": _make_pbr("Enclosure_Lid_PETG", (0.72, 0.74, 0.73), roughness=0.45, vp_color=(0.84, 0.86, 0.85)),
+        "latch": _make_pbr("Enclosure_Latch_PETG", (0.11, 0.13, 0.16), roughness=0.42, vp_color=(0.18, 0.21, 0.25)),
         "accent": _make_pbr("Enclosure_Embossed", (0.06, 0.16, 0.24), roughness=0.40, vp_color=(0.14, 0.28, 0.40)),
     }
 
@@ -57,22 +58,22 @@ def setup_enclosure_studio(scene, studio_col):
     _light("Enc_Rim", studio_col, (0.0, 0.32, 0.18), (0.0, 0.0, 0.03), 1.0, 0.42, 0.12)
 
     cam_d = bpy.data.cameras.new("Hero_Enclosure_Cam")
-    cam_d.lens = 50.0
+    cam_d.lens = 46.0
     cam_d.clip_start = 0.01
     cam_d.clip_end = 10.0
     cam_d.display_size = 0.025
     hero = bpy.data.objects.new("Hero_Enclosure_Cam", cam_d)
-    hero.location = (0.215, -0.345, 0.345)
-    _aim(hero, (0.0, -0.018, 0.032))
+    hero.location = (0.245, -0.415, 0.365)
+    _aim(hero, (0.0, -0.042, 0.028))
     studio_col.objects.link(hero)
 
     top_d = bpy.data.cameras.new("Top_Layout_Cam")
     top_d.type = "ORTHO"
-    top_d.ortho_scale = 0.280
+    top_d.ortho_scale = 0.340
     top_d.clip_start = 0.01
     top_d.clip_end = 10.0
     top_d.display_size = 0.025
     top = bpy.data.objects.new("Top_Layout_Cam", top_d)
-    top.location = (0.0, -0.025, 0.35)
+    top.location = (0.0, -0.052, 0.35)
     studio_col.objects.link(top)
     return hero, top

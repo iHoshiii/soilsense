@@ -1,112 +1,136 @@
-# Manifold 3D-printable lid with top solar cradle, button guide sleeves, and captive plungers.
-import os
+# Stepped lid with curved downward button well, flush OLED shroud, door hinge, and lock sockets.
+import math
 import bpy
+import bmesh
 from . import spec
-from .base_mesh import _apply_bool, _box_mesh, _cyl_mesh
+from .base_mesh import _apply_bool, _box_mesh, _cyl_mesh, _extrude_xz_profile, _ramp_xs
 
-def _emboss_text(name, text, loc, size, col, mat):
-    font_path = r"C:\Windows\Fonts\arialbd.ttf"
-    font = bpy.data.fonts.load(font_path, check_existing=True) if os.path.exists(font_path) else None
-    curve = bpy.data.curves.new(name + "_Font", type="FONT")
-    curve.body = text
-    curve.size = size
-    curve.align_x = "CENTER"
-    curve.align_y = "CENTER"
-    curve.extrude = 0.0003
-    curve.resolution_u = 3
-    if font:
-        curve.font = font
-    obj = bpy.data.objects.new(name, curve)
-    obj.location = loc
-    col.objects.link(obj)
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bpy.ops.object.convert(target="MESH")
-    obj.select_set(False)
-    obj.data.materials.append(mat)
-    return obj
+def _cyl_y_mesh(name, loc, radius, length, segs=24):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=radius, radius2=radius, depth=length)
+    for v in bm.verts:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        v.co.x = x + loc[0]
+        v.co.y = z + loc[1]
+        v.co.z = -y + loc[2]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    return bpy.data.objects.new(name, mesh)
 
-def create_lid(col, mat, accent_mat):
-    # Build lid plate with inner alignment lip, top solar panel corner cradle, and button guide sleeves.
-    z_lid = spec.BASE_H + spec.LID_H * 0.5
-    lid = _box_mesh("Enclosure_Lid", (0.0, 0.0, z_lid), (spec.OUTER_W, spec.OUTER_L, spec.LID_H))
+def _frustum_box(name, loc, bot_wh, top_wh, h):
+    # Tapered 4-sided frustum for smooth curved downward button recess walls.
+    bm = bmesh.new()
+    bw, bl = bot_wh[0] * 0.5, bot_wh[1] * 0.5
+    tw, tl = top_wh[0] * 0.5, top_wh[1] * 0.5
+    hz = h * 0.5
+    b = [bm.verts.new((loc[0] + dx, loc[1] + dy, loc[2] - hz)) for dx, dy in ((-bw, -bl), (bw, -bl), (bw, bl), (-bw, bl))]
+    t = [bm.verts.new((loc[0] + dx, loc[1] + dy, loc[2] + hz)) for dx, dy in ((-tw, -tl), (tw, -tl), (tw, tl), (-tw, tl))]
+    bm.faces.new(list(reversed(b)))
+    bm.faces.new(t)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((b[i], b[j], t[j], t[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    return bpy.data.objects.new(name, mesh)
+
+def _solar_lock_socket_coords():
+    sx, sy = spec.SOLAR_LID_XY
+    hw, hh = spec.SOLAR_LID_WH[0] * 0.5, spec.SOLAR_LID_WH[1] * 0.5
+    return (
+        ("TL", sx - hw - 0.0023, sy + hh + 0.0023),
+        ("TR", sx + hw + 0.0023, sy + hh + 0.0023),
+        ("BL", sx - hw - 0.0023, sy - hh - 0.0023),
+        ("BR", sx + hw + 0.0023, sy - hh - 0.0023),
+    )
+
+def create_lid(col, mat):
+    # Build uniform-thickness stepped shell matching base stair profile.
+    hw = spec.OUTER_W * 0.5
+    hl = spec.OUTER_L * 0.5
+    xs = _ramp_xs(-hw, hw, 12)
+    bot_pts = [(x, spec.profile_z(x)) for x in xs]
+    top_pts = [(x, spec.profile_z(x) + spec.LID_H) for x in reversed(xs)]
+    lid = _extrude_xz_profile("Enclosure_Lid", bot_pts + top_pts, -hl, hl)
     col.objects.link(lid)
 
-    bev = lid.modifiers.new("LidBevel", "BEVEL")
-    bev.width = 0.0010
-    bev.segments = 2
-    bpy.context.view_layer.objects.active = lid
-    lid.select_set(True)
-    bpy.ops.object.modifier_apply(modifier=bev.name)
-    lid.select_set(False)
+    # Alignment registration tabs on left-low and right-high undersides (0.35 mm fit clearance).
+    lip_x_l = -(spec.INNER_W * 0.5 - spec.LIP_TOL - spec.LIP_THICK * 0.5)
+    lip_x_r = spec.INNER_W * 0.5 - spec.LIP_TOL - spec.LIP_THICK * 0.5
+    _apply_bool(lid, _box_mesh("_LipL", (lip_x_l, 0.0, spec.BASE_H_LOW - spec.LIP_DEPTH * 0.5 + 0.0005), (spec.LIP_THICK, 0.140, spec.LIP_DEPTH + 0.001)), "UNION", col)
+    _apply_bool(lid, _box_mesh("_LipR", (lip_x_r, 0.0, spec.BASE_H_HIGH - spec.LIP_DEPTH * 0.5 + 0.0005), (spec.LIP_THICK, 0.140, spec.LIP_DEPTH + 0.001)), "UNION", col)
 
-    # Inner alignment step lip inset by 0.35 mm for snug dust-resistant fit.
-    lip_w = spec.INNER_W - 2.0 * spec.LIP_TOL
-    lip_l = spec.INNER_L - 2.0 * spec.LIP_TOL
-    z_lip = spec.BASE_H - spec.LIP_DEPTH * 0.5 + 0.0004
-    _apply_bool(lid, _box_mesh("_LipOut", (0.0, 0.0, z_lip), (lip_w, lip_l, spec.LIP_DEPTH + 0.0008)), "UNION", col)
-    _apply_bool(lid, _box_mesh("_LipIn", (0.0, 0.0, z_lip - 0.0004), (lip_w - 2.0 * spec.LIP_THICK, lip_l - 2.0 * spec.LIP_THICK, spec.LIP_DEPTH + 0.0016)), "DIFFERENCE", col)
-
-    # 0.5 mm debossed corner alignment grooves on lid top for VHB-taping the solar panel (prints 100% flat!).
-    sx, sy = spec.SOLAR_LID_XY
-    sw, sh = spec.SOLAR_LID_WH
-    gz = spec.TOTAL_H - 0.00025
-    for dx in (-1.0, 1.0):
-        for dy in (-1.0, 1.0):
-            ex = sx + dx * (sw * 0.5 + 0.0008)
-            ey = sy + dy * (sh * 0.5 + 0.0008)
-            _apply_bool(lid, _box_mesh(f"_SolGrX_{dx}_{dy}", (ex - dx * 0.006, ey, gz), (0.014, 0.0014, 0.0010)), "DIFFERENCE", col)
-            _apply_bool(lid, _box_mesh(f"_SolGrY_{dx}_{dy}", (ex, ey - dy * 0.006, gz), (0.0014, 0.014, 0.0010)), "DIFFERENCE", col)
-
-    # Two downward guide sleeves under the lid for smooth captive button plungers.
-    sleeve_h = 0.0080
+    # Curved downward button pocket over SCAN & VIEW so lid dips down close to the 6x6x5 mm tactile buttons.
+    px, py = spec.BTN_POCKET_XY
+    pw, pl = spec.BTN_POCKET_WH
+    dip = spec.BTN_POCKET_DIP
+    z_dip_floor = spec.BASE_H_LOW - dip
+    boss = _frustum_box("_BtnWellBoss", (px, py, z_dip_floor + (dip + 0.001) * 0.5), (pw + 0.003, pl + 0.003), (pw + 0.009, pl + 0.009), dip + 0.001)
+    _apply_bool(lid, boss, "UNION", col)
+    recess = _frustum_box("_BtnWellRecess", (px, py, spec.TOTAL_H_LOW - dip * 0.5 + 0.0004), (pw - 0.002, pl - 0.002), (pw + 0.004, pl + 0.004), dip + 0.0008)
+    _apply_bool(lid, recess, "DIFFERENCE", col)
     for bname, (bx, by) in (("Scan", spec.SCAN_BTN_XY), ("View", spec.VIEW_BTN_XY)):
-        _apply_bool(lid, _cyl_mesh("_Slv_" + bname, (bx, by, spec.BASE_H - sleeve_h * 0.5 + 0.0005), spec.BTN_HOLE_R + 0.0018, sleeve_h + 0.001), "UNION", col)
+        _apply_bool(lid, _cyl_mesh("_BtnHole_" + bname, (bx, by, spec.BASE_H_LOW - 0.001), spec.BTN_HOLE_R, 0.012), "DIFFERENCE", col)
 
-    # Corner M3 holes + countersinks, OLED window, button bores, and solar cable pass-through slot.
-    for idx, (bx, by) in enumerate(spec.BOSS_XY):
-        _apply_bool(lid, _cyl_mesh(f"_LipClr_{idx}", (bx, by, spec.BASE_H - 0.0015), spec.BOSS_R + 0.0008, 0.004), "DIFFERENCE", col)
-        _apply_bool(lid, _cyl_mesh(f"_LidHole_{idx}", (bx, by, z_lid), spec.LID_HOLE_R, spec.LID_H + 0.006), "DIFFERENCE", col)
-        _apply_bool(lid, _cyl_mesh(f"_LidCS_{idx}", (bx, by, spec.TOTAL_H - 0.0008), spec.LID_CSINK_R, 0.0020), "DIFFERENCE", col)
-
+    # Flush OLED screen shroud hugging down close to OLED glass + open viewing window.
     ox, oy = spec.OLED_WIN_XY
     ow, oh = spec.OLED_WIN_WH
-    _apply_bool(lid, _box_mesh("_OLEDWin", (ox, oy, z_lid), (ow, oh, spec.LID_H + 0.006)), "DIFFERENCE", col)
-    for bname, (bx, by) in (("Scan", spec.SCAN_BTN_XY), ("View", spec.VIEW_BTN_XY)):
-        _apply_bool(lid, _cyl_mesh("_Btn_" + bname, (bx, by, spec.BASE_H - 0.003), spec.BTN_HOLE_R, 0.020), "DIFFERENCE", col)
-    _apply_bool(lid, _box_mesh("_SolarWireHole", (spec.SOLAR_SLOT_XY[0], spec.SOLAR_SLOT_XY[1], z_lid), (0.008, 0.012, spec.LID_H + 0.006)), "DIFFERENCE", col)
+    shroud = _box_mesh("_OLEDShroud", (ox, oy, spec.BASE_H_LOW - 0.0008), (ow + 0.0036, oh + 0.0036, 0.0024))
+    _apply_bool(lid, shroud, "UNION", col)
+    _apply_bool(lid, _box_mesh("_OLEDWin", (ox, oy, spec.BASE_H_LOW + 0.0005), (ow, oh, 0.010)), "DIFFERENCE", col)
 
+    # Two integral OLED protective sun-shield hinge knuckles on left edge + detent groove on right edge.
+    hx, hz = spec.OLED_HINGE_X, spec.OLED_HINGE_Z
+    for tag, dy in (("Top", 0.0086), ("Bot", -0.0086)):
+        _apply_bool(lid, _cyl_y_mesh("_HingeK_" + tag, (hx, oy + dy, hz), 0.0023, 0.0044), "UNION", col)
+        _apply_bool(lid, _box_mesh("_HingeBase_" + tag, (hx, oy + dy, spec.TOTAL_H_LOW + 0.0005), (0.0044, 0.0044, 0.0022)), "UNION", col)
+    _apply_bool(lid, _cyl_y_mesh("_HingePinBore", (hx, oy, hz), 0.0010, 0.028), "DIFFERENCE", col)
+    _apply_bool(lid, _box_mesh("_DoorDetent", (ox + ow * 0.5 + 0.0024, oy, spec.TOTAL_H_LOW - 0.0002), (0.0014, 0.0070, 0.0012)), "DIFFERENCE", col)
+
+    # Right high-deck solar cable pass-through slot and 4 corner lock plug-in sockets.
+    slx, sly = spec.SOLAR_SLOT_XY
+    _apply_bool(lid, _box_mesh("_SolarWireSlot", (slx, sly, spec.BASE_H_HIGH + 0.001), (0.0075, 0.0110, 0.008)), "DIFFERENCE", col)
+    for tag, lx, ly in _solar_lock_socket_coords():
+        _apply_bool(lid, _box_mesh("_LockSock_" + tag, (lx, ly, spec.BASE_H_HIGH + 0.001), (0.0044, 0.0044, 0.008)), "DIFFERENCE", col)
+
+    # Clamshell slot-closer tongues descending from lid into the 4 bottom probe U-slots for snug ports.
+    y_wall = -hl + spec.WALL * 0.5
+    for sname, sx, sw, zc, hh, is_round in spec.PROBE_SLOTS:
+        z_rim = spec.profile_z(sx)
+        z_bot = (zc + hh * 0.35) if is_round else (zc + hh)
+        th = (z_rim + 0.0008) - z_bot
+        tongue = _box_mesh("_Plug_" + sname, (sx, y_wall, z_bot + th * 0.5), (sw - 0.0006, spec.WALL, th))
+        _apply_bool(lid, tongue, "UNION", col)
+        if is_round:
+            _apply_bool(lid, _cyl_y_mesh("_PlugArc_" + sname, (sx, y_wall, zc), hh, spec.WALL * 2.5), "DIFFERENCE", col)
+
+    # Four corner M3 counterbored screw holes matched to local stepped height.
+    for idx, (bx, by) in enumerate(spec.BOSS_XY):
+        zt = spec.profile_z(bx) + spec.LID_H
+        _apply_bool(lid, _cyl_mesh(f"_LidHole_{idx}", (bx, by, zt - 0.002), spec.LID_HOLE_R, 0.009), "DIFFERENCE", col)
+        _apply_bool(lid, _cyl_mesh(f"_LidCSink_{idx}", (bx, by, zt - 0.0003), spec.LID_CSINK_R, 0.0022), "DIFFERENCE", col)
+
+    lid.data.materials.clear()
     lid.data.materials.append(mat)
-
-    z_txt = spec.TOTAL_H + 0.0003
-    labels = (
-        ("LidLbl_Title", "SOILSENSE", (-0.042, 0.080, z_txt), 0.0068),
-        ("LidLbl_Scan", "SCAN", (spec.SCAN_BTN_XY[0] - 0.012, spec.SCAN_BTN_XY[1], z_txt), 0.0030),
-        ("LidLbl_View", "VIEW", (spec.VIEW_BTN_XY[0] - 0.012, spec.VIEW_BTN_XY[1], z_txt), 0.0030),
-        ("LidLbl_OLED", "0.96 OLED", (ox, oy - oh * 0.5 - 0.0042, z_txt), 0.0026),
-        ("LidLbl_BNC", "pH BNC", (0.031, -0.088, z_txt), 0.0028),
-        ("LidLbl_NPK", "NPK", (0.004, -0.088, z_txt), 0.0028),
-        ("LidLbl_Moist", "MOIST", (-0.026, -0.088, z_txt), 0.0028),
-        ("LidLbl_Temp", "TEMP", (-0.052, -0.088, z_txt), 0.0028),
-        ("LidLbl_SD", "microSD", (0.064, spec.SD_SLOT_Y, z_txt), 0.0026),
-    )
-    for lname, text, loc, sz in labels:
-        lbl = _emboss_text(lname, text, loc, sz, col, accent_mat)
-        lbl.parent = lid
     return lid
 
-def create_button_plungers(col, scan_mat, view_mat):
-    # Build two 3D-printable captive button plungers bridging the 25 mm gap from lid down to breadboard buttons.
-    # Bottom rests at Z=20.4 mm (on tactile switch cap), flange catches under lid sleeve, top protrudes +3 mm above lid.
-    z_bot = 0.0204
-    z_top = spec.TOTAL_H + 0.0030
-    shaft_h = z_top - z_bot
-    plungers = []
-    for pname, (bx, by), mat in (("Plunger_Scan", spec.SCAN_BTN_XY, scan_mat), ("Plunger_View", spec.VIEW_BTN_XY, view_mat)):
-        p = _cyl_mesh(pname, (bx, by, z_bot + shaft_h * 0.5), spec.PLUNGER_R, shaft_h)
-        col.objects.link(p)
-        flange = _cyl_mesh("_Flg_" + pname, (bx, by, spec.BASE_H - 0.0102), spec.BTN_HOLE_R + 0.0014, 0.0024)
-        _apply_bool(p, flange, "UNION", col)
-        p.data.materials.append(mat)
-        plungers.append(p)
-    return plungers
+def create_short_button_caps(col, blue_mat, white_mat):
+    # Compact 5.3 mm captive tactile button caps inside the curved downward button well (no tall stilts).
+    z_stem = spec.FLOOR + 0.0004 + 0.0095 + 0.0050
+    z_pocket_top = spec.TOTAL_H_LOW - spec.BTN_POCKET_DIP
+    z_cap_top = z_pocket_top + 0.0012
+    caps = []
+    for bname, (bx, by), mat in (("Scan", spec.SCAN_BTN_XY, blue_mat), ("View", spec.VIEW_BTN_XY, white_mat)):
+        flange = _cyl_mesh(f"BtnCap_{bname}", (bx, by, z_stem + 0.0007), spec.PLUNGER_R + 0.0011, 0.0014, 28)
+        col.objects.link(flange)
+        stem_h = z_cap_top - z_stem
+        stem = _cyl_mesh(f"_Stem_{bname}", (bx, by, z_stem + stem_h * 0.5), spec.PLUNGER_R, stem_h, 28)
+        _apply_bool(flange, stem, "UNION", col)
+        flange.data.materials.clear()
+        flange.data.materials.append(mat)
+        caps.append(flange)
+    return caps
