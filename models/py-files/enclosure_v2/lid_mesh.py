@@ -1,5 +1,4 @@
-# Stepped lid with curved downward button well, flush OLED shroud, door hinge, and lock sockets.
-import math
+# Stepped lid with underside OLED cradle, sun-shield hinge, 4-hole button pockets, and lock sockets.
 import bpy
 import bmesh
 from . import spec
@@ -13,25 +12,6 @@ def _cyl_y_mesh(name, loc, radius, length, segs=24):
         v.co.x = x + loc[0]
         v.co.y = z + loc[1]
         v.co.z = -y + loc[2]
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    mesh = bpy.data.meshes.new(name + "_Mesh")
-    bm.to_mesh(mesh)
-    bm.free()
-    return bpy.data.objects.new(name, mesh)
-
-def _frustum_box(name, loc, bot_wh, top_wh, h):
-    # Tapered 4-sided frustum for smooth curved downward button recess walls.
-    bm = bmesh.new()
-    bw, bl = bot_wh[0] * 0.5, bot_wh[1] * 0.5
-    tw, tl = top_wh[0] * 0.5, top_wh[1] * 0.5
-    hz = h * 0.5
-    b = [bm.verts.new((loc[0] + dx, loc[1] + dy, loc[2] - hz)) for dx, dy in ((-bw, -bl), (bw, -bl), (bw, bl), (-bw, bl))]
-    t = [bm.verts.new((loc[0] + dx, loc[1] + dy, loc[2] + hz)) for dx, dy in ((-tw, -tl), (tw, -tl), (tw, tl), (-tw, tl))]
-    bm.faces.new(list(reversed(b)))
-    bm.faces.new(t)
-    for i in range(4):
-        j = (i + 1) % 4
-        bm.faces.new((b[i], b[j], t[j], t[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name + "_Mesh")
     bm.to_mesh(mesh)
@@ -64,32 +44,39 @@ def create_lid(col, mat):
     _apply_bool(lid, _box_mesh("_LipL", (lip_x_l, 0.0, spec.BASE_H_LOW - spec.LIP_DEPTH * 0.5 + 0.0005), (spec.LIP_THICK, 0.140, spec.LIP_DEPTH + 0.001)), "UNION", col)
     _apply_bool(lid, _box_mesh("_LipR", (lip_x_r, 0.0, spec.BASE_H_HIGH - spec.LIP_DEPTH * 0.5 + 0.0005), (spec.LIP_THICK, 0.140, spec.LIP_DEPTH + 0.001)), "UNION", col)
 
-    # Curved downward button pocket over SCAN & VIEW so lid dips down close to the 6x6x5 mm tactile buttons.
-    px, py = spec.BTN_POCKET_XY
-    pw, pl = spec.BTN_POCKET_WH
-    dip = spec.BTN_POCKET_DIP
-    z_dip_floor = spec.BASE_H_LOW - dip
-    boss = _frustum_box("_BtnWellBoss", (px, py, z_dip_floor + (dip + 0.001) * 0.5), (pw + 0.003, pl + 0.003), (pw + 0.009, pl + 0.009), dip + 0.001)
-    _apply_bool(lid, boss, "UNION", col)
-    recess = _frustum_box("_BtnWellRecess", (px, py, spec.TOTAL_H_LOW - dip * 0.5 + 0.0004), (pw - 0.002, pl - 0.002), (pw + 0.004, pl + 0.004), dip + 0.0008)
-    _apply_bool(lid, recess, "DIFFERENCE", col)
+    # Two lid-mounted 12x12 mm button pockets (1.0 mm thin floor) with 4 pin through-holes each for wiring.
+    psq = spec.BTN_POCKET_SQ
+    pdep = spec.BTN_POCKET_DEPTH
     for bname, (bx, by) in (("Scan", spec.SCAN_BTN_XY), ("View", spec.VIEW_BTN_XY)):
-        _apply_bool(lid, _cyl_mesh("_BtnHole_" + bname, (bx, by, spec.BASE_H_LOW - 0.001), spec.BTN_HOLE_R, 0.012), "DIFFERENCE", col)
+        _apply_bool(lid, _box_mesh("_BtnPkt_" + bname, (bx, by, spec.TOTAL_H_LOW - pdep * 0.5 + 0.0005), (psq, psq, pdep + 0.001)), "DIFFERENCE", col)
+        for idx, (dx, dy) in enumerate((
+            (-spec.BTN_PIN_DX, spec.BTN_PIN_DY), (spec.BTN_PIN_DX, spec.BTN_PIN_DY),
+            (-spec.BTN_PIN_DX, -spec.BTN_PIN_DY), (spec.BTN_PIN_DX, -spec.BTN_PIN_DY),
+        )):
+            _apply_bool(lid, _cyl_mesh(f"_BtnPin_{bname}_{idx}", (bx + dx, by + dy, spec.BASE_H_LOW + 0.0005), spec.BTN_PIN_R, 0.006, 18), "DIFFERENCE", col)
 
-    # Flush OLED screen shroud hugging down close to OLED glass + open viewing window.
+    # Horizontal 0.96" OLED underside cradle (2 side walls + bottom stop + 4 M2 corner pins) + window cutout.
+    px, py = spec.OLED_PCB_XY
     ox, oy = spec.OLED_WIN_XY
     ow, oh = spec.OLED_WIN_WH
-    shroud = _box_mesh("_OLEDShroud", (ox, oy, spec.BASE_H_LOW - 0.0008), (ow + 0.0036, oh + 0.0036, 0.0024))
-    _apply_bool(lid, shroud, "UNION", col)
-    _apply_bool(lid, _box_mesh("_OLEDWin", (ox, oy, spec.BASE_H_LOW + 0.0005), (ow, oh, 0.010)), "DIFFERENCE", col)
+    cradle_h = 0.0036
+    z_cr = spec.BASE_H_LOW - cradle_h * 0.5 + 0.0004
+    for tag, dx in (("L", -0.0150), ("R", 0.0150)):
+        _apply_bool(lid, _box_mesh("_OLEDRail_" + tag, (px + dx, py, z_cr), (0.0020, 0.0286, cradle_h + 0.0008)), "UNION", col)
+    _apply_bool(lid, _box_mesh("_OLEDStop", (px, py - 0.0151, z_cr), (0.0320, 0.0020, cradle_h + 0.0008)), "UNION", col)
+    for idx, (dx, dy) in enumerate(((-0.0115, 0.0115), (0.0115, 0.0115), (-0.0115, -0.0115), (0.0115, -0.0115))):
+        _apply_bool(lid, _cyl_mesh(f"_OLEDPin_{idx}", (px + dx, py + dy, z_cr), 0.00085, cradle_h + 0.0008, 18), "UNION", col)
+    # Underside relief groove above the 4 OLED header solder joints (GND, VCC, SCL, SDA) so glass sits flat.
+    _apply_bool(lid, _box_mesh("_OLEDHdrRelief", (px, py + 0.0124, spec.BASE_H_LOW + 0.0006), (0.0124, 0.0038, 0.0020)), "DIFFERENCE", col)
+    _apply_bool(lid, _box_mesh("_OLEDWin", (ox, oy, spec.BASE_H_LOW + 0.0012), (ow, oh, 0.008)), "DIFFERENCE", col)
 
-    # Two integral OLED protective sun-shield hinge knuckles on left edge + detent groove on right edge.
+    # Integral OLED sun-shield door hinge knuckles on left edge of horizontal window + right detent groove.
     hx, hz = spec.OLED_HINGE_X, spec.OLED_HINGE_Z
-    for tag, dy in (("Top", 0.0086), ("Bot", -0.0086)):
-        _apply_bool(lid, _cyl_y_mesh("_HingeK_" + tag, (hx, oy + dy, hz), 0.0023, 0.0044), "UNION", col)
-        _apply_bool(lid, _box_mesh("_HingeBase_" + tag, (hx, oy + dy, spec.TOTAL_H_LOW + 0.0005), (0.0044, 0.0044, 0.0022)), "UNION", col)
-    _apply_bool(lid, _cyl_y_mesh("_HingePinBore", (hx, oy, hz), 0.0010, 0.028), "DIFFERENCE", col)
-    _apply_bool(lid, _box_mesh("_DoorDetent", (ox + ow * 0.5 + 0.0024, oy, spec.TOTAL_H_LOW - 0.0002), (0.0014, 0.0070, 0.0012)), "DIFFERENCE", col)
+    for tag, dy in (("Top", 0.0068), ("Bot", -0.0068)):
+        _apply_bool(lid, _cyl_y_mesh("_HingeK_" + tag, (hx, oy + dy, hz), 0.0022, 0.0038), "UNION", col)
+        _apply_bool(lid, _box_mesh("_HingeBase_" + tag, (hx, oy + dy, spec.TOTAL_H_LOW + 0.0005), (0.0042, 0.0038, 0.0022)), "UNION", col)
+    _apply_bool(lid, _cyl_y_mesh("_HingePinBore", (hx, oy, hz), 0.0010, 0.024), "DIFFERENCE", col)
+    _apply_bool(lid, _box_mesh("_DoorDetent", (ox + ow * 0.5 + 0.0024, oy, spec.TOTAL_H_LOW - 0.0002), (0.0014, 0.0065, 0.0012)), "DIFFERENCE", col)
 
     # Right high-deck solar cable pass-through slot and 4 corner lock plug-in sockets.
     slx, sly = spec.SOLAR_SLOT_XY
@@ -108,29 +95,12 @@ def create_lid(col, mat):
         if is_round:
             _apply_bool(lid, _cyl_y_mesh("_PlugArc_" + sname, (sx, y_wall, zc), hh, spec.WALL * 2.5), "DIFFERENCE", col)
 
-    # Four corner M3 counterbored screw holes matched to local stepped height.
+    # Four corner clearance holes + shallow seat recesses for the printable M5.5x1.5 thumb screws.
     for idx, (bx, by) in enumerate(spec.BOSS_XY):
         zt = spec.profile_z(bx) + spec.LID_H
         _apply_bool(lid, _cyl_mesh(f"_LidHole_{idx}", (bx, by, zt - 0.002), spec.LID_HOLE_R, 0.009), "DIFFERENCE", col)
-        _apply_bool(lid, _cyl_mesh(f"_LidCSink_{idx}", (bx, by, zt - 0.0003), spec.LID_CSINK_R, 0.0022), "DIFFERENCE", col)
+        _apply_bool(lid, _cyl_mesh(f"_LidSeat_{idx}", (bx, by, zt - 0.0001), spec.LID_CSINK_R, 0.0014), "DIFFERENCE", col)
 
     lid.data.materials.clear()
     lid.data.materials.append(mat)
     return lid
-
-def create_short_button_caps(col, blue_mat, white_mat):
-    # Compact 5.3 mm captive tactile button caps inside the curved downward button well (no tall stilts).
-    z_stem = spec.FLOOR + 0.0004 + 0.0095 + 0.0050
-    z_pocket_top = spec.TOTAL_H_LOW - spec.BTN_POCKET_DIP
-    z_cap_top = z_pocket_top + 0.0012
-    caps = []
-    for bname, (bx, by), mat in (("Scan", spec.SCAN_BTN_XY, blue_mat), ("View", spec.VIEW_BTN_XY, white_mat)):
-        flange = _cyl_mesh(f"BtnCap_{bname}", (bx, by, z_stem + 0.0007), spec.PLUNGER_R + 0.0011, 0.0014, 28)
-        col.objects.link(flange)
-        stem_h = z_cap_top - z_stem
-        stem = _cyl_mesh(f"_Stem_{bname}", (bx, by, z_stem + stem_h * 0.5), spec.PLUNGER_R, stem_h, 28)
-        _apply_bool(flange, stem, "UNION", col)
-        flange.data.materials.clear()
-        flange.data.materials.append(mat)
-        caps.append(flange)
-    return caps

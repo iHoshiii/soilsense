@@ -45,16 +45,7 @@ def populate_hardware_fit_check(col, mats):
     for tag, dx in (("EN", -0.0068), ("BOOT", 0.0068)):
         add_box(f"Fit_ESP32_Btn_{tag}", (ex + dx, -0.0210, z_bb + 0.00494), (0.0032, 0.0042, 0.0016), mats["metal"], col)
 
-    # 0.96" SSD1306 OLED (27.3 x 27.8 mm PCB, glass top 19.2 mm) hugging the low-deck lid shroud.
-    ox, oy = spec.OLED_WIN_XY
-    add_box("Fit_OLED_PCB", (ox + 0.001, oy, z_bb + 0.00334), (0.0273, 0.0278, 0.0016), mats["pcb_blue"], col)
-    add_box("Fit_OLED_Glass", (ox, oy, z_bb + 0.00524), (0.0165, 0.0242, 0.0022), mats["oled_glass"], col)
-    add_text_label("Fit_OLED_Txt", "SOILSENSE\n0.96 OLED", (ox, oy, z_bb + 0.0065), 0.0022, mats["oled_cyan"], col)
     add_box("Fit_DS18B20_Adp", (bb_x + 0.006, 0.0381, z_bb + 0.0038), (0.0060, 0.0120, 0.0076), mats["term_green"], col)
-    # Two real 6x6x5 mm tactile buttons plugged directly into breadboard (actuator top 17.9 mm).
-    for bname, (bx, by), cmat in (("Scan", spec.SCAN_BTN_XY, mats["btn_blue"]), ("View", spec.VIEW_BTN_XY, mats["white"])):
-        add_box(f"Fit_{bname}_Body", (bx, by, z_bb + 0.00175), (0.0062, 0.0062, 0.0035), mats["probe_body"], col)
-        add_cylinder(f"Fit_{bname}_Cap", (bx, by, z_bb + 0.00425), 0.0018, 0.0015, cmat, col)
 
     # 2. 3-Slot Parallel 18650 Battery Holder (76.0 x 60.0 x 21.0 mm) with 2 red cells in Top-Right Bay.
     bx, by = 0.033, 0.056
@@ -95,3 +86,30 @@ def populate_hardware_fit_check(col, mats):
     add_box("Fit_SD_Cage", (sdx + 0.0045, sdy, z0 + 0.0076), (0.0145, 0.0145, 0.0030), mats["metal"], col)
     add_box("Fit_SD_Card", (sdx + 0.0145, sdy, z0 + 0.0074), (0.0070, 0.0110, 0.0012), mats["probe_body"], col)
     add_text_label("FitLbl_SD", "microSD\nSPI 5V", (sdx - 0.002, sdy + 0.011, z0 + 0.009), 0.0024, mats["silk_white"], col)
+
+def add_lid_mounted_ui(col, mats, lid):
+    # Mount horizontal 0.96" OLED inside underside lid cradle + two 12x12 buttons with 4 legs through lid.
+    objs = []
+    px, py = spec.OLED_PCB_XY
+    ox, oy = spec.OLED_WIN_XY
+    z_under = spec.BASE_H_LOW
+    objs.append(add_box("LidUI_OLED_PCB", (px, py, z_under - 0.0024), (0.0273, 0.0278, 0.0016), mats["pcb_blue"], col))
+    objs.append(add_box("LidUI_OLED_Glass", (ox, oy, z_under - 0.0008), (0.0242, 0.0148, 0.0016), mats["oled_glass"], col))
+    objs.append(add_text_label("LidUI_OLED_Txt", "SOILSENSE\n0.96 OLED", (ox, oy, z_under + 0.0002), 0.0022, mats["oled_cyan"], col))
+    objs.append(add_box("LidUI_OLED_Hdr", (px, py + 0.0124, z_under - 0.0044), (0.0102, 0.0024, 0.0024), mats["dupont"], col))
+    for idx, ckey in enumerate(("black", "red", "blue", "green")):
+        pin_x = px + (idx - 1.5) * 0.00254
+        objs.append(add_box(f"LidUI_OLED_Pin_{idx}", (pin_x, py + 0.0156, z_under - 0.0044), (0.0006, 0.0056, 0.0006), mats["metal"], col))
+        objs.append(add_box(f"LidUI_OLED_Plug_{idx}", (pin_x, py + 0.0205, z_under - 0.0044), (0.0020, 0.0064, 0.0020), mats[ckey], col))
+
+    z_pfloor = spec.TOTAL_H_LOW - spec.BTN_POCKET_DEPTH
+    for bname, (bx, by), cmat in (("Scan", spec.SCAN_BTN_XY, mats["btn_blue"]), ("View", spec.VIEW_BTN_XY, mats["white"])):
+        objs.append(add_box(f"LidUI_{bname}_Body", (bx, by, z_pfloor + 0.0020), (0.0118, 0.0118, 0.0040), mats["probe_body"], col))
+        objs.append(add_cylinder(f"LidUI_{bname}_Cap", (bx, by, z_pfloor + 0.0052), 0.0048, 0.0028, cmat, col))
+        for idx, (dx, dy) in enumerate((
+            (-spec.BTN_PIN_DX, spec.BTN_PIN_DY), (spec.BTN_PIN_DX, spec.BTN_PIN_DY),
+            (-spec.BTN_PIN_DX, -spec.BTN_PIN_DY), (spec.BTN_PIN_DX, -spec.BTN_PIN_DY),
+        )):
+            objs.append(add_box(f"LidUI_{bname}_Pin_{idx}", (bx + dx, by + dy, z_pfloor - 0.0022), (0.0008, 0.0008, 0.0046), mats["metal"], col))
+    for o in objs:
+        o.parent = lid

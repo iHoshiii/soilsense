@@ -21,12 +21,16 @@ DIV_X = -0.0085
 DIV_Y_TOP = 0.0238
 DIV_Y_BOT = -0.0382
 
-# Four M3 corner screw bosses (left two at BASE_H_LOW, right two at BASE_H_HIGH).
-BOSS_R = 0.0045
-BOSS_HOLE_R = 0.0015
-LID_HOLE_R = 0.0017
-LID_CSINK_R = 0.0032
-BOSS_XY = ((-0.0702, 0.0912), (0.0702, 0.0912), (-0.0702, -0.0912), (0.0702, -0.0912))
+# Four corner bosses with 3D-printable M5.5x1.5 coarse helical screw tracks (no metal screws needed).
+BOSS_R = 0.0050
+LID_HOLE_R = 0.0028
+LID_CSINK_R = 0.0045
+THREAD_PITCH = 0.0015
+SCREW_R_MIN = 0.00190
+SCREW_R_MAJ = 0.00260
+HOLE_R_MIN = 0.00215
+HOLE_R_MAJ = 0.00285
+BOSS_XY = ((-0.0695, 0.0912), (0.0695, 0.0912), (-0.0695, -0.0912), (0.0695, -0.0912))
 
 # Lid alignment lip tolerance (0.35 mm per side for clean PLA/PETG fit).
 LIP_TOL = 0.00035
@@ -47,19 +51,20 @@ SOLAR_Y = -0.022
 SD_SLOT_Y = -0.066
 VENT_YS = (0.042, 0.052, 0.062, 0.072)
 
-# Top lid left-deck UI aligned 1:1 with breadboard 0.96" OLED and buttons at rows 44-46 & 48-50.
+# Top lid left-deck UI: horizontal lid-mounted 0.96" OLED (top) + 2 lid-mounted 12x12 buttons (bottom).
 BB_CENTER_X = -0.04185
-OLED_WIN_XY = (-0.0539, -0.0635)
-OLED_WIN_WH = (0.0170, 0.0245)
-OLED_HINGE_X = -0.0660
+OLED_PCB_XY = (-0.0450, 0.0580)
+OLED_WIN_XY = (-0.0450, 0.0560)
+OLED_WIN_WH = (0.0250, 0.0155)
+OLED_HINGE_X = -0.0605
 OLED_HINGE_Z = TOTAL_H_LOW + 0.0014
-SCAN_BTN_XY = (BB_CENTER_X, -0.03302)
-VIEW_BTN_XY = (BB_CENTER_X, -0.04318)
-BTN_POCKET_XY = (BB_CENTER_X, -0.03810)
-BTN_POCKET_WH = (0.0145, 0.0215)
-BTN_POCKET_DIP = 0.0025
-BTN_HOLE_R = 0.0042
-PLUNGER_R = 0.0038
+SCAN_BTN_XY = (-0.0570, -0.0560)
+VIEW_BTN_XY = (-0.0330, -0.0560)
+BTN_POCKET_SQ = 0.0124
+BTN_POCKET_DEPTH = 0.0015
+BTN_PIN_DX = 0.0061
+BTN_PIN_DY = 0.0025
+BTN_PIN_R = 0.00085
 
 # Right high-deck solar panel cradle and 4 detachable corner lock positions.
 SOLAR_LID_XY = (0.0375, 0.0030)

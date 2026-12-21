@@ -22,9 +22,9 @@ def create_oled_door(col, mat):
     col.objects.link(door)
 
     # Center interlocking hinge knuckle + bridge arm + 1.8 mm filament-pin bore.
-    _apply_bool(door, _cyl_y_mesh("_DoorKnuckle", (0.0, 0.0, 0.0), 0.0022, 0.0120), "UNION", col)
-    _apply_bool(door, _box_mesh("_DoorArm", (0.0020, 0.0, leaf_z), (0.0045, 0.0120, 0.0020)), "UNION", col)
-    _apply_bool(door, _cyl_y_mesh("_DoorBore", (0.0, 0.0, 0.0), 0.0010, 0.016), "DIFFERENCE", col)
+    _apply_bool(door, _cyl_y_mesh("_DoorKnuckle", (0.0, 0.0, 0.0), 0.0021, 0.0090), "UNION", col)
+    _apply_bool(door, _box_mesh("_DoorArm", (0.0020, 0.0, leaf_z), (0.0045, 0.0090, 0.0020)), "UNION", col)
+    _apply_bool(door, _cyl_y_mesh("_DoorBore", (0.0, 0.0, 0.0), 0.0010, 0.014), "DIFFERENCE", col)
 
     # Right-edge raised thumb lift tab + bottom snap detent nub.
     rx = 0.0014 + door_w
@@ -80,18 +80,18 @@ def create_solar_corner_locks(col, mat):
     return locks
 
 def add_lid_labels(col, lid, door, accent_mat, light_mat):
-    # Embossed crisp identification labels on the stepped low/high lid decks and sun-shield door.
+    # Embossed crisp identification labels on the stepped low/high lid decks and horizontal OLED door.
     z_lo = spec.TOTAL_H_LOW + 0.0002
     z_hi = spec.TOTAL_H_HIGH + 0.0002
     specs = (
-        ("Title", "SOILSENSE", (-0.044, 0.080, z_lo), 0.0052, lid, accent_mat),
-        ("Scan", "SCAN", (spec.SCAN_BTN_XY[0] - 0.0155, spec.SCAN_BTN_XY[1], z_lo), 0.0026, lid, accent_mat),
-        ("View", "VIEW", (spec.VIEW_BTN_XY[0] - 0.0155, spec.VIEW_BTN_XY[1], z_lo), 0.0026, lid, accent_mat),
+        ("Title", "SOILSENSE", (-0.044, 0.083, z_lo), 0.0050, lid, accent_mat),
+        ("Scan", "SCAN", (spec.SCAN_BTN_XY[0], spec.SCAN_BTN_XY[1] - 0.0102, z_lo), 0.0026, lid, accent_mat),
+        ("View", "VIEW", (spec.VIEW_BTN_XY[0], spec.VIEW_BTN_XY[1] - 0.0102, z_lo), 0.0026, lid, accent_mat),
         ("Temp", "TEMP", (-0.052, -0.091, z_lo), 0.0024, lid, accent_mat),
         ("Moist", "MOIST", (-0.026, -0.091, z_lo), 0.0024, lid, accent_mat),
         ("NPK", "NPK", (0.004, -0.091, z_hi), 0.0024, lid, accent_mat),
         ("PH", "pH BNC", (0.031, -0.091, z_hi), 0.0024, lid, accent_mat),
-        ("Door", "OLED SHIELD", (0.013, 0.0, 0.0009), 0.0022, door, light_mat),
+        ("Door", "OLED SHIELD", (0.016, 0.0, 0.0009), 0.0023, door, light_mat),
     )
     for tag, text, loc, size, parent, lmat in specs:
         fc = bpy.data.curves.new("Lbl_" + tag, type="FONT")
