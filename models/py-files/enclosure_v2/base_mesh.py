@@ -92,14 +92,14 @@ def create_base_tray(col, mat):
     for tag, dy in (("Top", spec.DIV_Y_TOP), ("Bot", spec.DIV_Y_BOT)):
         _apply_bool(base, _box_mesh("_DivH_" + tag, (rx, dy, div_z), (rw + 0.002, spec.DIV, div_h + 0.001)), "UNION", col)
 
-    # Four corner M3 screw bosses matched to local stepped rim height (low on left, high on right).
+    # Four corner screw bosses with matching internal helical screw tracks for printable M5.5 screws.
+    from .screws_mesh import cut_threaded_hole
     for idx, (bx, by) in enumerate(spec.BOSS_XY):
         z_top = spec.profile_z(bx)
         bh = z_top - spec.FLOOR
         boss = _cyl_mesh(f"_Boss_{idx}", (bx, by, spec.FLOOR + bh * 0.5 - 0.0005), spec.BOSS_R, bh + 0.001)
         _apply_bool(base, boss, "UNION", col)
-        hole = _cyl_mesh(f"_BossHole_{idx}", (bx, by, z_top - 0.007), spec.BOSS_HOLE_R, 0.016)
-        _apply_bool(base, hole, "DIFFERENCE", col)
+        cut_threaded_hole(base, col, f"_BossThread_{idx}", bx, by, z_top, 0.0130)
 
     # Internal divider wire pass-through notches.
     pass_cuts = (
