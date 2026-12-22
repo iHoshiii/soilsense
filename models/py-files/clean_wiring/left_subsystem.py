@@ -2,7 +2,6 @@
 from breadboard_840 import spec
 from breadboard_840.npk_modules import build_npk_probe, build_ttl485_module
 from breadboard_840.ph_oled_wiring import _add_axial_resistor, _build_oled_direct, _build_ph_sensor
-from breadboard_840.button_wiring import _build_tactile_button
 from breadboard_840.wire_utils import add_box, add_cylinder, add_wire, hole_xy
 from .rail_utils import add_flat_jumper_xy, add_rail_plug, add_term_plug, claim_hole, rail_xy
 
@@ -30,12 +29,15 @@ def _wire_ttl_and_npk(wire_col, mats):
     p_gnd = add_rail_plug("Clean_TTL_GND", "L", "-", 4, wire_col, mats, mats["black"])
     add_wire("Clean_W_TTL_GND", [p_gnd, (-0.032, p_gnd[1], z_top + 0.010), ttl["GND"]], mats["yellow"], wire_col)
 
-    # Correct WIRING_GUIDE.md mapping: TTL TXD -> D26 (J33), TTL RXD -> D27 (J34).
-    p_d26 = add_term_plug("Clean_TTL_TXD", "J", 33, wire_col, mats, mats["blue"])
-    add_wire("Clean_W_TTL_TXD", [p_d26, (-0.028, 0.026, z_top + 0.016), (-0.034, ttl["TXD"][1], z_top + 0.013), ttl["TXD"]], mats["blue"], wire_col)
+    # Straight-through red TTL485-V2.0 mapping: TTL TXD->D27(J34), TTL RXD->D26(J33->J8->F8).
+    p_d27 = add_term_plug("Clean_TTL_TXD", "J", 34, wire_col, mats, mats["blue"])
+    add_wire("Clean_W_TTL_TXD", [p_d27, (-0.028, 0.024, z_top + 0.016), (-0.034, ttl["TXD"][1], z_top + 0.013), ttl["TXD"]], mats["blue"], wire_col)
 
-    p_d27 = add_term_plug("Clean_TTL_RXD", "J", 34, wire_col, mats, mats["white"])
-    add_wire("Clean_W_TTL_RXD", [p_d27, (-0.031, 0.022, z_top + 0.015), (-0.037, ttl["RXD"][1], z_top + 0.012), ttl["RXD"]], mats["white"], wire_col)
+    _, y33 = hole_xy("J", 33)
+    _, y8 = hole_xy("J", 8)
+    add_flat_jumper_xy("Clean_TTL_RXD_Jmp", "J33", hole_xy("J", 33), "J8", hole_xy("J", 8), [(-0.0156, y33), (-0.0156, y8)], 0.0022, mats["blue"], wire_col, mats)
+    p_rxd = add_term_plug("Clean_TTL_RXD", "F", 8, wire_col, mats, mats["white"])
+    add_wire("Clean_W_TTL_RXD", [p_rxd, (-0.031, 0.064, z_top + 0.014), (-0.037, ttl["RXD"][1], z_top + 0.012), ttl["RXD"]], mats["white"], wire_col)
 
     # NPK power straight to LEFT + (5V) row 8 and LEFT - (GND) row 8; RS485 A+/B- to TTL.
     p_npk_v = add_rail_plug("Clean_NPK_5V", "L", "+", 8, wire_col, mats, mats["brown"])
@@ -46,18 +48,17 @@ def _wire_ttl_and_npk(wire_col, mats):
     add_wire("Clean_W_NPK_Blu", [npk["blue"], (-0.086, 0.034, 0.008), (-0.098, 0.054, 0.009), (-0.098, ttl["B-"][1], ttl["B-"][2]), ttl["B-"]], mats["blue"], wire_col)
 
 def _wire_ph_divider(wire_col, mats):
-    # Build SEN0161 pH board with true 11k (10k + 1k) / 10k divider + 100nF cap to ESP32 D34 (J28).
+    # Build SEN0161 pH board bundled at row 14 left (L+14, L-14, I14) with 11k/10k divider to D34 (J28).
     ph = _build_ph_sensor(wire_col, mats)
-    z_top = spec.BODY_TOP
 
-    p_pos = add_rail_plug("Clean_PH_5V", "L", "+", 58, wire_col, mats, mats["red"])
-    add_wire("Clean_W_PH_Pos", [p_pos, (-0.040, ph["pos"][1] + 0.002, 0.011), ph["pos"]], mats["red"], wire_col)
-    p_gnd = add_rail_plug("Clean_PH_GND", "L", "-", 60, wire_col, mats, mats["black"])
-    add_wire("Clean_W_PH_GND", [p_gnd, (-0.042, ph["gnd"][1], 0.010), ph["gnd"]], mats["black"], wire_col)
+    p_pos = add_rail_plug("Clean_PH_5V", "L", "+", 14, wire_col, mats, mats["red"])
+    add_wire("Clean_W_PH_Pos", [p_pos, (-0.044, 0.040, 0.012), (-0.048, ph["pos"][1] + 0.002, 0.011), ph["pos"]], mats["red"], wire_col)
+    p_gnd = add_rail_plug("Clean_PH_GND", "L", "-", 14, wire_col, mats, mats["black"])
+    add_wire("Clean_W_PH_GND", [p_gnd, (-0.042, 0.038, 0.011), (-0.046, ph["gnd"][1], 0.010), ph["gnd"]], mats["black"], wire_col)
 
-    # Divider on rows 14-18 left: A -> J14, 10k (H14->H15) + 1k (G15->G16) = 11k, 10k (F16->F18->L-18).
-    p_sig = add_term_plug("Clean_PH_Sig", "J", 14, wire_col, mats, mats["blue"])
-    add_wire("Clean_W_PH_Sig", [p_sig, (-0.040, 0.042, 0.015), (-0.046, -0.052, 0.014), ph["sig"]], mats["blue"], wire_col)
+    # Divider on rows 14-18 left: A -> I14, 10k (H14->H15) + 1k (G15->G16) = 11k, 10k (F16->F18->L-18).
+    p_sig = add_term_plug("Clean_PH_Sig", "I", 14, wire_col, mats, mats["blue"])
+    add_wire("Clean_W_PH_Sig", [p_sig, (-0.038, 0.036, 0.014), (-0.044, -0.052, 0.013), ph["sig"]], mats["blue"], wire_col)
 
     for key, owner in (("H14", "R10k_top"), ("H15", "R10k_top"), ("G15", "R1k_top"), ("G16", "R1k_top"), ("F16", "R10k_bot"), ("F18", "R10k_bot")):
         claim_hole(key, owner)
@@ -65,34 +66,39 @@ def _wire_ph_divider(wire_col, mats):
     _add_axial_resistor("Clean_R1k_Top", ("G", 15), ("G", 16), ("brown", "black", "black", "brown", "brown"), 0.0056, wire_col, mats)
     _add_axial_resistor("Clean_R10k_Bot", ("F", 16), ("F", 18), ("brown", "black", "black", "red", "brown"), 0.0044, wire_col, mats)
     add_flat_jumper_xy("Clean_PH_Div_GND", "J18", hole_xy("J", 18), "L-18", rail_xy("L", "-", 18), [], 0.0014, mats["black"], wire_col, mats)
-    _add_ceramic_cap("Clean_Cap_pH", "I16", hole_xy("I", 16), "L-16", rail_xy("L", "-", 16), wire_col, mats)
 
     # Midpoint J16 (2.38V max at 5V input) straight down to ESP32 D34 at J28.
     _, y16 = hole_xy("J", 16)
     _, y28 = hole_xy("J", 28)
-    add_flat_jumper_xy("Clean_PH_to_D34", "J16", hole_xy("J", 16), "J28", hole_xy("J", 28), [(-0.0154, y16), (-0.0154, y28)], 0.0016, mats["blue"], wire_col, mats)
+    add_flat_jumper_xy("Clean_PH_to_D34", "J16", hole_xy("J", 16), "J28", hole_xy("J", 28), [(-0.0144, y16), (-0.0144, y28)], 0.0016, mats["blue"], wire_col, mats)
 
 def _wire_buttons_and_oled(wire_col, mats):
-    # Scan (D32=J30) and View (D33=J31) buttons grounded straight to LEFT - rail.
+    # Mount Scan (rows 44-46) and View (rows 48-50) directly straddling the trough clear of ESP32 USB + OLED.
     z_top = spec.BODY_TOP
-    scan_btn = _build_tactile_button("Clean_Scan", "SCAN (Blue)", -0.052, -0.002, mats["btn_blue"], wire_col, mats, mats["violet"], mats["black"])
-    view_btn = _build_tactile_button("Clean_View", "VIEW (White)", -0.052, -0.025, mats["silk_white"], wire_col, mats, mats["violet"], mats["black"])
+    for bname, r_top, r_bot, cmat, esp_row in (
+        ("Scan", 44, 46, mats["btn_blue"], 30),
+        ("View", 48, 50, mats["silk_white"], 31),
+    ):
+        for r in (r_top, r_bot):
+            claim_hole(f"F{r}", "Btn_" + bname)
+            claim_hole(f"E{r}", "Btn_" + bname)
+        _, y_t = hole_xy("F", r_top)
+        _, y_b = hole_xy("F", r_bot)
+        ymid = (y_t + y_b) * 0.5
+        add_box(f"Clean_{bname}_Body", (0.0, ymid, z_top + 0.0020), (0.0078, 0.0066, 0.0040), mats["probe_body"], wire_col)
+        add_cylinder(f"Clean_{bname}_Cap", (0.0, ymid, z_top + 0.0056), 0.0024, 0.0032, cmat, wire_col)
+        _, y_esp = hole_xy("J", esp_row)
+        x_lane = -0.0146 if bname == "Scan" else -0.0132
+        add_flat_jumper_xy(f"Clean_{bname}_IO", f"G{r_top}", hole_xy("G", r_top), f"J{esp_row}", hole_xy("J", esp_row), [(x_lane, y_t), (x_lane, y_esp)], 0.0016, mats["blue"], wire_col, mats)
 
-    p_j30 = add_term_plug("Clean_Scan_IO", "J", 30, wire_col, mats, mats["violet"])
-    add_wire("Clean_W_Scan_IO", [p_j30, (-0.030, scan_btn["UR"][1], z_top + 0.011), scan_btn["UR"]], mats["violet"], wire_col)
-    p_sg = add_rail_plug("Clean_Scan_GND", "L", "-", 29, wire_col, mats, mats["black"])
-    add_wire("Clean_W_Scan_GND", [p_sg, (-0.032, scan_btn["LR"][1], 0.008), scan_btn["LR"]], mats["black"], wire_col)
+    add_flat_jumper_xy("Clean_Scan_GND", "G46", hole_xy("G", 46), "L-46", rail_xy("L", "-", 46), [], 0.0014, mats["black"], wire_col, mats)
+    add_flat_jumper_xy("Clean_View_GND", "A50", hole_xy("A", 50), "R-50", rail_xy("R", "-", 50), [], 0.0014, mats["white"], wire_col, mats)
 
-    p_j31 = add_term_plug("Clean_View_IO", "J", 31, wire_col, mats, mats["violet"])
-    add_wire("Clean_W_View_IO", [p_j31, (-0.030, view_btn["UR"][1], z_top + 0.011), view_btn["UR"]], mats["violet"], wire_col)
-    p_vg = add_rail_plug("Clean_View_GND", "L", "-", 35, wire_col, mats, mats["black"])
-    add_wire("Clean_W_View_GND", [p_vg, (-0.032, view_btn["LR"][1], 0.008), view_btn["LR"]], mats["black"], wire_col)
-
-    # Direct-mount OLED on J51..J54 with ultra-short rail power and I2C jumpers to D22/D21.
+    # Direct-mount 0.96" OLED on J51..J54 with white GND wire, red 3.3V, and I2C jumpers to D22/D21.
     for row in (51, 52, 53, 54):
         claim_hole(f"J{row}", "OLED")
     _build_oled_direct(wire_col, mats)
-    add_flat_jumper_xy("Clean_OLED_GND", "I51", hole_xy("I", 51), "L-50", rail_xy("L", "-", 50), [], 0.0014, mats["black"], wire_col, mats)
+    add_flat_jumper_xy("Clean_OLED_GND", "I51", hole_xy("I", 51), "L-50", rail_xy("L", "-", 50), [], 0.0014, mats["white"], wire_col, mats)
     add_flat_jumper_xy("Clean_OLED_3V3", "F52", hole_xy("F", 52), "R+52", rail_xy("R", "+", 52), [], 0.0014, mats["red"], wire_col, mats)
     _, y53 = hole_xy("F", 53)
     _, y26 = hole_xy("B", 26)

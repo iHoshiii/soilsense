@@ -27,6 +27,7 @@ def build_wire_materials():
         "brown": _make_pbr("Wire_Brown", (0.28, 0.11, 0.04), roughness=0.45, vp_color=(0.50, 0.27, 0.13)),
         "gray": _make_pbr("Wire_Gray", (0.34, 0.36, 0.38), roughness=0.45, vp_color=(0.56, 0.58, 0.62)),
         "violet": _make_pbr("Wire_Violet", (0.38, 0.08, 0.66), roughness=0.4, vp_color=(0.56, 0.24, 0.86)),
+        "orange": _make_pbr("Wire_Orange", (0.86, 0.34, 0.02), roughness=0.4, vp_color=(0.96, 0.50, 0.10)),
         "btn_blue": _make_pbr("Button_Blue_Cap", (0.04, 0.26, 0.78), roughness=0.35, vp_color=(0.14, 0.44, 0.94)),
         "conn_white": _make_pbr("Connector_White_Nylon", (0.88, 0.88, 0.86), roughness=0.35, vp_color=(0.95, 0.95, 0.93)),
         "cell_red": _make_pbr("Battery_18650_Red", (0.64, 0.04, 0.05), roughness=0.30, vp_color=(0.82, 0.14, 0.14)),
