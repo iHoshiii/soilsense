@@ -1,22 +1,21 @@
-# Entry script to build the stepped SoilSense enclosure, printable screws, STLs, and renders.
+# Entry script to build the sleek, ruler-accurate SoilSense enclosure v2, STLs, and renders.
 import math
 import os
 import sys
 import bpy
+from mathutils import Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 from breadboard_840.wire_utils import build_wire_materials
-from enclosure_v2 import spec
-from enclosure_v2.accessories_mesh import add_lid_labels, create_oled_door, create_solar_corner_locks
+from enclosure_v2.accessories_mesh import add_lid_labels, create_hinge_pin, create_oled_door, create_solar_corner_locks
 from enclosure_v2.base_mesh import create_base_tray
 from enclosure_v2.fit_check import add_lid_mounted_ui, populate_hardware_fit_check
 from enclosure_v2.lid_mesh import create_lid
-from enclosure_v2.screws_mesh import create_printable_screws
+from enclosure_v2.screws_mesh import create_printable_screws, export_accessories_flat
 from enclosure_v2.solar_and_wires import add_enclosure_wires_and_probes
-from enclosure_v2.strain_relief import create_cable_clamp_bars
 from enclosure_v2.studio import build_enclosure_materials, setup_enclosure_studio
 
 def _clear_scene():
@@ -39,13 +38,22 @@ def _export_stl(objs, path):
         o.select_set(False)
     bpy.context.view_layer.update()
 
-def _export_screws_upright(screws, path):
-    # Arrange all 8 printable screws standing head-down (Z=0) in a 2x4 grid for support-free printing.
-    saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in screws]
+def _export_screws_upright(screws, pin, path):
+    # Export 4 corner screws head-down (Z=0) + 2 hinge pins (1 main + 1 spare) lying flat on Z=0.
+    saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in (*screws, pin)]
     for idx, o in enumerate(screws):
         o.rotation_euler = (math.pi, 0.0, 0.0)
-        o.location = ((idx % 4) * 0.014, (idx // 4) * 0.014, 0.0030)
-    _export_stl(screws, path)
+        o.location = (idx * 0.014, 0.0, 0.0030)
+    pin.rotation_euler = (0.0, 0.0, math.pi * 0.5)
+    pin.location = (0.018, 0.014, 0.00068)
+    spare = pin.copy()
+    spare.data = pin.data.copy()
+    spare.location = (0.018, 0.021, 0.00068)
+    bpy.context.scene.collection.objects.link(spare)
+    _export_stl([*screws, pin, spare], path)
+    smesh = spare.data
+    bpy.data.objects.remove(spare, do_unlink=True)
+    bpy.data.meshes.remove(smesh)
     for o, loc, rot in saved:
         o.location, o.rotation_euler = loc, rot
     bpy.context.view_layer.update()
@@ -69,7 +77,7 @@ def _configure_viewports(cam):
 def main():
     _clear_scene()
     scene = bpy.context.scene
-    scene.name = "SoilSense Stepped Enclosure v2"
+    scene.name = "SoilSense Enclosure v2"
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
 
@@ -87,8 +95,8 @@ def main():
     lid = create_lid(lid_col, emats["lid"])
     door = create_oled_door(lid_col, emats["latch"])
     locks = create_solar_corner_locks(lid_col, emats["latch"])
-    clamps = create_cable_clamp_bars(base_col, emats["latch"])
-    lid_screws, clamp_screws = create_printable_screws(lid_col, emats["accent"])
+    lid_screws = create_printable_screws(lid_col, emats["accent"])
+    hinge_pin = create_hinge_pin(lid_col, emats["accent"])
     add_lid_labels(lid_col, lid, door, emats["accent"], wmats["silk_white"])
     populate_hardware_fit_check(fit_col, wmats)
     add_lid_mounted_ui(fit_col, wmats, lid)
@@ -102,11 +110,13 @@ def main():
     acc_stl = os.path.join(print_dir, "soilsense_enclosure_v2_locks_and_door.stl")
     scr_stl = os.path.join(print_dir, "soilsense_enclosure_v2_screws.stl")
     _export_stl(base, base_stl)
+    lid_min_z = min((lid.matrix_world @ Vector(b)).z for b in lid.bound_box)
+    lid.location.z = -lid_min_z
     _export_stl(lid, lid_stl)
-    _export_stl([door, *locks, *clamps], acc_stl)
-    _export_screws_upright([*lid_screws, *clamp_screws], scr_stl)
-
-    for child in (door, *locks, *lid_screws):
+    lid.location.z = 0.0
+    export_accessories_flat(door, locks, acc_stl, _export_stl)
+    _export_screws_upright(lid_screws, hinge_pin, scr_stl)
+    for child in (door, hinge_pin, *locks, *lid_screws):
         child.parent = lid
 
     hero_cam, top_cam = setup_enclosure_studio(scene, studio_col)
@@ -114,38 +124,28 @@ def main():
     scene.render.filepath = os.path.join(models_dir, "images", "soilsense_enclosure_v2_closed.png")
     bpy.ops.render.render(write_still=True)
 
-    # Exploded preview: lid + lid screws lifted, OLED door swung open, 1 solar lock & clamp lifted.
-    lid.location.z = 0.058
+    lid.location.z = 0.060
     door.rotation_euler.y = -math.radians(118.0)
     locks[3].location.z = 0.012
-    clamps[0].location.z = 0.010
-    clamp_screws[0].location.z += 0.018
-    clamp_screws[1].location.z += 0.018
     scene.render.filepath = os.path.join(models_dir, "images", "soilsense_enclosure_v2_assembly.png")
     bpy.ops.render.render(write_still=True)
 
-    lid_col.hide_render = True
-    for o in (*wire_col.objects, *fit_col.objects):
-        if o.parent == lid:
-            o.hide_render = True
-    scene.camera = top_cam
-    scene.render.engine = "BLENDER_WORKBENCH"
-    scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "MATERIAL"
-    scene.display.shading.show_cavity, scene.display.shading.cavity_type = True, "BOTH"
-    scene.view_settings.view_transform, scene.view_settings.look = "Standard", "None"
-    scene.render.resolution_x, scene.render.resolution_y = 1900, 2200
-    scene.render.filepath = os.path.join(models_dir, "images", "soilsense_enclosure_v2_layout.png")
-    bpy.ops.render.render(write_still=True)
-    lid_col.hide_render = False
-    for o in (*wire_col.objects, *fit_col.objects):
-        o.hide_render = False
+    for hide in (True, False):
+        lid_col.hide_render = hide
+        for o in (*wire_col.objects, *fit_col.objects):
+            if o.parent == lid:
+                o.hide_render = hide
+        if hide:
+            scene.camera = top_cam
+            scene.render.engine = "BLENDER_WORKBENCH"
+            scene.display.shading.light, scene.display.shading.color_type = "STUDIO", "MATERIAL"
+            scene.display.shading.show_cavity, scene.display.shading.cavity_type = True, "BOTH"
+            scene.view_settings.view_transform, scene.view_settings.look = "Standard", "None"
+            scene.render.resolution_x, scene.render.resolution_y = 1900, 2200
+            scene.render.filepath = os.path.join(models_dir, "images", "soilsense_enclosure_v2_layout.png")
+            bpy.ops.render.render(write_still=True)
 
-    lid.location.z = 0.0
-    door.rotation_euler.y = 0.0
-    locks[3].location.z = 0.0
-    clamps[0].location.z = 0.0
-    clamp_screws[0].location.z -= 0.018
-    clamp_screws[1].location.z -= 0.018
+    lid.location.z = door.rotation_euler.y = locks[3].location.z = 0.0
     scene.camera = hero_cam
     scene.render.resolution_x, scene.render.resolution_y = 1800, 1200
     _configure_viewports(hero_cam)
