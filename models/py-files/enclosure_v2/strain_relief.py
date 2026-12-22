@@ -1,58 +1,22 @@
-# External printable-screw cable strain-relief saddles/clamps with helical tracks + zip-tie anchors.
-import bpy
+# Hidden internal cable strain relief: S-bend grip posts and floor zip-tie anchors inside the -Y wall.
 from . import spec
 from .base_mesh import _apply_bool, _box_mesh, _cyl_mesh
-from .lid_mesh import _cyl_y_mesh
-from .screws_mesh import cut_threaded_hole
 
-# Saddle A clamps TEMP (-52 mm) & MOIST (-26 mm); Saddle B clamps NPK (+4 mm).
-CLAMP_DEPTH = 0.0104
-CLAMP_YC = -spec.OUTER_L * 0.5 - CLAMP_DEPTH * 0.5 + 0.0005
+def add_internal_strain_relief(base, col):
+    # Completely hidden inside the bottom wire bay so the outer enclosure stays 100% smooth and sleek.
+    y_inner = -spec.OUTER_L * 0.5 + spec.WALL
+    y_anc = y_inner + 0.0045
+    post_h = 0.0170
+    post_z = spec.FLOOR + post_h * 0.5 - 0.0004
 
-SADDLES = (
-    # (tag, cx, width, z_top, screw_xs, cables: (x, zc, r, is_round))
-    ("Left", -0.0390, 0.0520, 0.0138, (-0.0600, -0.0180), ((-0.052, 0.0145, 0.0020, True), (-0.026, 0.0145, 0.0011, False))),
-    ("NPK", 0.0040, 0.0280, 0.0176, (-0.0052, 0.0132), ((0.004, 0.0185, 0.0023, True),)),
-)
-
-def add_base_strain_relief(base, col):
-    # Add two external cable-clamp saddles with M5.5x1.5 screw tracks + 3 internal zip-tie loops.
-    for tag, cx, w, z_top, screw_xs, cables in SADDLES:
-        saddle = _box_mesh("_Saddle_" + tag, (cx, CLAMP_YC, z_top * 0.5), (w, CLAMP_DEPTH, z_top))
-        _apply_bool(base, saddle, "UNION", col)
-        for idx, sx in enumerate(screw_xs):
-            cut_threaded_hole(base, col, f"_SaddleThread_{tag}_{idx}", sx, CLAMP_YC, z_top, 0.0110)
-        for idx, (kx, kc, kr, is_r) in enumerate(cables):
-            if is_r:
-                _apply_bool(base, _cyl_y_mesh(f"_SaddleGrv_{tag}_{idx}", (kx, CLAMP_YC, kc), kr, CLAMP_DEPTH * 1.4), "DIFFERENCE", col)
-            else:
-                _apply_bool(base, _box_mesh(f"_SaddleGrv_{tag}_{idx}", (kx, CLAMP_YC, kc), (0.0052, CLAMP_DEPTH * 1.4, kr * 2.0)), "DIFFERENCE", col)
-
-    # Three internal zip-tie anchor bridges on the inner floor behind TEMP, MOIST, and NPK slots.
-    y_anc = -spec.OUTER_L * 0.5 + spec.WALL + 0.0042
-    for tag, ax in (("Temp", -0.052), ("Moist", -0.026), ("NPK", 0.004)):
-        blk = _box_mesh("_ZipAnc_" + tag, (ax, y_anc, spec.FLOOR + 0.0018), (0.0090, 0.0042, 0.0044))
+    for tag, cx in (("Temp", -0.0600), ("Moist", -0.0340), ("NPK", -0.0020)):
+        # Floor zip-tie bridge loop right inside each probe port (cinch a 2.5 mm cable tie around jacket).
+        blk = _box_mesh("_ZipAnc_" + tag, (cx, y_anc, spec.FLOOR + 0.0022), (0.0096, 0.0044, 0.0052))
         _apply_bool(base, blk, "UNION", col)
-        slot = _box_mesh("_ZipSlot_" + tag, (ax, y_anc, spec.FLOOR + 0.0011), (0.0046, 0.0065, 0.0022))
+        slot = _box_mesh("_ZipSlot_" + tag, (cx, y_anc, spec.FLOOR + 0.0013), (0.0050, 0.0068, 0.0024))
         _apply_bool(base, slot, "DIFFERENCE", col)
 
-def create_cable_clamp_bars(col, mat):
-    # Create the 2 removable top clamp bars with smooth clearance holes for the printable M5.5 screws.
-    bars = []
-    bar_h = 0.0054
-    for tag, cx, w, z_saddle, screw_xs, cables in SADDLES:
-        z_bot = z_saddle + 0.0008
-        bar = _box_mesh("Cable_Clamp_" + tag, (cx, CLAMP_YC, z_bot + bar_h * 0.5), (w, CLAMP_DEPTH - 0.0008, bar_h))
-        col.objects.link(bar)
-        for idx, sx in enumerate(screw_xs):
-            _apply_bool(bar, _cyl_mesh(f"_ClampHole_{tag}_{idx}", (sx, CLAMP_YC, z_bot + bar_h * 0.5), spec.LID_HOLE_R, bar_h + 0.004), "DIFFERENCE", col)
-            _apply_bool(bar, _cyl_mesh(f"_ClampSeat_{tag}_{idx}", (sx, CLAMP_YC, z_bot + bar_h - 0.0001), 0.0041, 0.0014), "DIFFERENCE", col)
-        for idx, (kx, kc, kr, is_r) in enumerate(cables):
-            if is_r:
-                _apply_bool(bar, _cyl_y_mesh(f"_ClampGrv_{tag}_{idx}", (kx, CLAMP_YC, kc), kr, CLAMP_DEPTH * 1.4), "DIFFERENCE", col)
-            else:
-                _apply_bool(bar, _box_mesh(f"_ClampGrv_{tag}_{idx}", (kx, CLAMP_YC, kc), (0.0052, CLAMP_DEPTH * 1.4, kr * 2.0)), "DIFFERENCE", col)
-        bar.data.materials.clear()
-        bar.data.materials.append(mat)
-        bars.append(bar)
-    return bars
+        # Pair of staggered internal S-bend strain-relief posts to trap 2 m cable pulls inside the shell.
+        for side, dx, dy in (("L", -0.0062, 0.0036), ("R", 0.0062, 0.0080)):
+            post = _cyl_mesh(f"_GripPost_{tag}_{side}", (cx + dx, y_inner + dy, post_z), 0.0019, post_h + 0.0008, 20)
+            _apply_bool(base, post, "UNION", col)
