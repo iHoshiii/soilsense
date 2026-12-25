@@ -4,7 +4,7 @@ import bpy
 import bmesh
 from . import spec
 from .base_mesh import _apply_bool, _box_mesh
-from .lid_mesh import _cyl_y_mesh, _solar_lock_socket_coords
+from .lid_mesh import _cyl_y_mesh, _solar_rail_specs
 
 def create_oled_door(col, mat):
     # Hinged sun-shield door with pivot directly on the hinge axis for smooth opening in Blender.
@@ -32,38 +32,47 @@ def create_oled_door(col, mat):
     return door
 
 def create_solar_corner_locks(col, mat):
-    # Four detachable L-shaped corner latches plugging into the lid sockets (0.35 mm/side fit).
-    sx, sy = spec.SOLAR_LID_XY
-    hw, hh = spec.SOLAR_LID_WH[0] * 0.5, spec.SOLAR_LID_WH[1] * 0.5
-    z_lid, panel_h, lip_t, leg_len, wall_t, overhang = spec.TOTAL_H, spec.SOLAR_THICK + 0.0010, 0.0020, 0.0135, 0.0046, 0.0036
-    locks = []
-    for tag, lx, ly in _solar_lock_socket_coords():
-        ix, iy = (1.0 if lx < sx else -1.0), (1.0 if ly < sy else -1.0)
-        cx, cy = sx - ix * hw, sy - iy * hh
-        total_h = panel_h + lip_t
-        zc, zt = z_lid + total_h * 0.5, z_lid + panel_h + lip_t * 0.5
-        wall_x = _box_mesh(f"Solar_Lock_{tag}", (cx - ix * (wall_t * 0.5), cy + iy * (leg_len * 0.5 - wall_t * 0.5), zc), (wall_t, leg_len + wall_t, total_h))
-        col.objects.link(wall_x)
-        _apply_bool(wall_x, _box_mesh(f"_LockWY_{tag}", (cx + ix * (leg_len * 0.5 - wall_t * 0.5), cy - iy * (wall_t * 0.5), zc), (leg_len + wall_t, wall_t, total_h)), "UNION", col)
-        _apply_bool(wall_x, _box_mesh(f"_LockLipX_{tag}", (cx + ix * (overhang * 0.5 - wall_t * 0.5), cy + iy * (leg_len * 0.5 - wall_t * 0.5), zt), (overhang + wall_t, leg_len + wall_t, lip_t)), "UNION", col)
-        _apply_bool(wall_x, _box_mesh(f"_LockLipY_{tag}", (cx + ix * (leg_len * 0.5 - wall_t * 0.5), cy + iy * (overhang * 0.5 - wall_t * 0.5), zt), (leg_len + wall_t, overhang + wall_t, lip_t)), "UNION", col)
-        _apply_bool(wall_x, _box_mesh(f"_LockPeg_{tag}", (lx, ly, z_lid - 0.0012), (0.0038, 0.0038, 0.0032)), "UNION", col)
-        wall_x.data.materials.clear()
-        wall_x.data.materials.append(mat)
-        locks.append(wall_x)
-    return locks
+    # Four bolted C-channel rails (18 mm gap) with underside M5.5 threads + anti-spin pegs + 2 side panel clamps.
+    from .screws_mesh import cut_threaded_hole_axis
+    z_lid = spec.TOTAL_H
+    elev, slot_h, lip_t, wall_t, shelf_w, lip_w = spec.SOLAR_ELEV, spec.SOLAR_THICK + 0.0010, 0.0030, 0.0045, 0.0121, 0.0055
+    rail_len, total_h, dy = spec.SOLAR_RAIL_LEN, elev + slot_h + lip_t, spec.SOLAR_RAIL_PEG_DY
+    z_clamp = z_lid + elev + 0.0017
+    clamp_y = {"TL": 0.0660, "BR": -0.0540}
+    rails = []
+    for tag, ix, wx, px, cy in _solar_rail_specs():
+        rail = _box_mesh(f"Solar_Rail_{tag}", (wx, cy, z_lid + total_h * 0.5), (wall_t, rail_len, total_h))
+        col.objects.link(rail)
+        inner_x = wx + ix * (wall_t * 0.5)
+        shelf_cx = inner_x + ix * (shelf_w * 0.5 - 0.0004)
+        _apply_bool(rail, _box_mesh(f"_RailShelf_{tag}", (shelf_cx, cy, z_lid + elev * 0.5), (shelf_w + 0.0008, rail_len, elev)), "UNION", col)
+        lip_cx = inner_x + ix * (lip_w * 0.5 - 0.0004)
+        _apply_bool(rail, _box_mesh(f"_RailLip_{tag}", (lip_cx, cy, z_lid + elev + slot_h + lip_t * 0.5), (lip_w + 0.0008, rail_len, lip_t)), "UNION", col)
+        _apply_bool(rail, _box_mesh(f"_RailPeg_{tag}", (px, cy + dy, z_lid - 0.0012), (0.0038, 0.0038, 0.0032)), "UNION", col)
+        cut_threaded_hole_axis(rail, col, f"_RailThr_{tag}", (px, cy - dy, z_lid - 0.0017), (px, cy - dy, z_lid + 0.0125))
+        if tag in clamp_y:
+            cly = clamp_y[tag]
+            boss_cx = wx - ix * (wall_t * 0.5 + 0.0020)
+            _apply_bool(rail, _box_mesh(f"_ClampBoss_{tag}", (boss_cx, cly, z_clamp), (0.0048, 0.0108, 0.0108)), "UNION", col)
+            x_out = wx - ix * (wall_t * 0.5 + 0.0055)
+            x_in = inner_x + ix * 0.0015
+            cut_threaded_hole_axis(rail, col, f"_ClampThr_{tag}", (x_out, cly, z_clamp), (x_in, cly, z_clamp))
+        rail.data.materials.clear()
+        rail.data.materials.append(mat)
+        rails.append(rail)
+    return rails
 
 def add_lid_labels(col, lid, door, accent_mat, light_mat):
     # Embossed crisp identification labels on the flat sleek lid and horizontal OLED shield door.
     z_top = spec.TOTAL_H + 0.0002
     specs = (
-        ("Title", "SOILSENSE", (-0.050, 0.084, z_top), 0.0052, lid, accent_mat),
+        ("Title", "SOILSENSE", (-0.065, 0.082, z_top), 0.0046, lid, accent_mat),
         ("Scan", "SCAN", (spec.SCAN_BTN_XY[0], spec.SCAN_BTN_XY[1] - 0.0110, z_top), 0.0026, lid, accent_mat),
         ("View", "VIEW", (spec.VIEW_BTN_XY[0], spec.VIEW_BTN_XY[1] - 0.0110, z_top), 0.0026, lid, accent_mat),
-        ("Temp", "TEMP", (-0.060, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("Moist", "MOIST", (-0.034, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("NPK", "NPK", (-0.002, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("PH", "pH BNC", (0.029, -0.091, z_top), 0.0024, lid, accent_mat),
+        ("Temp", "TEMP", (-0.062, -0.091, z_top), 0.0024, lid, accent_mat),
+        ("Moist", "MOIST", (-0.038, -0.091, z_top), 0.0024, lid, accent_mat),
+        ("PH", "pH BNC", (0.041, -0.091, z_top), 0.0024, lid, accent_mat),
+        ("NPK", "NPK", (0.066, -0.091, z_top), 0.0024, lid, accent_mat),
         ("Door", "OLED SHIELD", (0.016, 0.0, 0.0009), 0.0023, door, light_mat),
     )
     for tag, text, loc, size, parent, lmat in specs:

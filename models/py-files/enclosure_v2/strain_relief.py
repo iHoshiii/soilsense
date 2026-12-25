@@ -9,7 +9,7 @@ def add_internal_strain_relief(base, col):
     post_h = 0.0170
     post_z = spec.FLOOR + post_h * 0.5 - 0.0004
 
-    for tag, cx in (("Temp", -0.0600), ("Moist", -0.0340), ("NPK", -0.0020)):
+    for tag, cx in (("Temp", -0.0620), ("Moist", -0.0380), ("NPK", 0.0660)):
         # Floor zip-tie bridge loop right inside each probe port (cinch a 2.5 mm cable tie around jacket).
         blk = _box_mesh("_ZipAnc_" + tag, (cx, y_anc, spec.FLOOR + 0.0022), (0.0096, 0.0044, 0.0052))
         _apply_bool(base, blk, "UNION", col)
@@ -18,5 +18,5 @@ def add_internal_strain_relief(base, col):
 
         # Pair of staggered internal S-bend strain-relief posts to trap 2 m cable pulls inside the shell.
         for side, dx, dy in (("L", -0.0062, 0.0036), ("R", 0.0062, 0.0080)):
-            post = _cyl_mesh(f"_GripPost_{tag}_{side}", (cx + dx, y_inner + dy, post_z), 0.0019, post_h + 0.0008, 20)
+            post = _cyl_mesh(f"_GripPost_{tag}_{side}", (cx + dx, y_inner + dy, post_z), 0.0018, post_h + 0.0008, 20)
             _apply_bool(base, post, "UNION", col)

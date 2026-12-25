@@ -39,16 +39,16 @@ def _export_stl(objs, path):
     bpy.context.view_layer.update()
 
 def _export_screws_upright(screws, pin, path):
-    # Export 4 corner screws head-down (Z=0) + 2 hinge pins (1 main + 1 spare) lying flat on Z=0.
+    # Export all 10 PH2 screws head-down (Z=0) in a grid + 2 hinge pins (main + spare) flat on Z=0.
     saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in (*screws, pin)]
     for idx, o in enumerate(screws):
         o.rotation_euler = (math.pi, 0.0, 0.0)
-        o.location = (idx * 0.014, 0.0, 0.0030)
+        o.location = ((idx % 4) * 0.014, (idx // 4) * 0.014, 0.0036)
     pin.rotation_euler = (0.0, 0.0, math.pi * 0.5)
-    pin.location = (0.018, 0.014, 0.00068)
+    pin.location = (0.036, 0.028, 0.00068)
     spare = pin.copy()
     spare.data = pin.data.copy()
-    spare.location = (0.018, 0.021, 0.00068)
+    spare.location = (0.036, 0.035, 0.00068)
     bpy.context.scene.collection.objects.link(spare)
     _export_stl([*screws, pin, spare], path)
     smesh = spare.data

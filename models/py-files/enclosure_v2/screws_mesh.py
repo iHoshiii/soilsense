@@ -57,13 +57,34 @@ def make_thread_solid(name, cx, cy, z_bot, z_top, r_min, r_maj, pitch=0.0015, se
         coords.append(row)
     return _mesh_from_rings(name, cx, cy, z_bot, z_top, coords)
 
-def cut_threaded_hole(target, col, name, cx, cy, z_top, depth):
-    # Subtract an exact coarse helical screw track (0.35 mm radial shop-safe clearance) into target.
+def cut_threaded_hole_axis(target, col, name, p_start, p_end):
+    # Subtract a shop-safe M5.5x1.5 helical track oriented along any axis from p_start to p_end.
+    v0, v1 = Vector(p_start), Vector(p_end)
+    vec = v1 - v0
+    length = vec.length
     cutter = make_thread_solid(
-        name, cx, cy, z_top - depth, z_top + 0.0017,
+        name, 0.0, 0.0, 0.0, length,
         spec.HOLE_R_MIN, spec.HOLE_R_MAJ, spec.THREAD_PITCH, segs=24, ang_off=0.137,
     )
+    cutter.rotation_euler = vec.normalized().to_track_quat("Z", "Y").to_euler()
+    cutter.location = p_start
     _apply_bool(target, cutter, "DIFFERENCE", col)
+
+def cut_threaded_hole(target, col, name, cx, cy, z_top, depth):
+    # Subtract an exact coarse helical screw track (0.35 mm radial shop-safe clearance) into target.
+    cut_threaded_hole_axis(target, col, name, (cx, cy, z_top - depth), (cx, cy, z_top + 0.0017))
+
+def _phillips_cutter(name, z_top, r_top=0.0030, depth=0.0026):
+    # Build a true tapered ISO 4757 PH2 cruciform cone cutter (12-vertex star tapering to a point).
+    def _star(r, w, c, z):
+        pts = ((r, -w), (r, w), (c, c), (w, r), (-w, r), (-c, c), (-r, w), (-r, -w), (-c, -c), (-w, -r), (w, -r), (c, -c))
+        return [(x, y, z) for x, y in pts]
+    rings = (
+        _star(r_top * 0.18, r_top * 0.075, r_top * 0.10, z_top - depth + 0.00025),
+        _star(r_top, r_top * 0.26, r_top * 0.37, z_top),
+        _star(r_top * 1.12, r_top * 0.29, r_top * 0.41, z_top + 0.0005),
+    )
+    return _mesh_from_rings(name, 0.0, 0.0, z_top - depth, z_top + 0.0005, rings)
 
 def _build_single_screw(name, cx, cy, z_head_bot, shaft_len, head_r, head_h, col, mat):
     segs, rings, taper_z = 24, max(14, int(round(shaft_len / 0.00025))), 0.0009
@@ -78,31 +99,44 @@ def _build_single_screw(name, cx, cy, z_head_bot, shaft_len, head_r, head_h, col
             r = spec.SCREW_R_MIN + (spec.SCREW_R_MAJ - spec.SCREW_R_MIN) * _thread_profile(phase) * taper
             row.append((r * math.cos(th), r * math.sin(th), z))
         coords.append(row)
-    for z_h, r_h in ((0.00015, head_r), (head_h * 0.5, head_r), (head_h, head_r)):
+    for z_h, r_h in ((0.00015, head_r), (head_h * 0.72, head_r), (head_h, head_r * 0.90)):
         coords.append([(r_h * math.cos(0.137 + 2.0 * math.pi * (it / segs)), r_h * math.sin(0.137 + 2.0 * math.pi * (it / segs)), z_h) for it in range(segs)])
     screw = _mesh_from_rings(name, 0.0, 0.0, -shaft_len, head_h, coords)
     col.objects.link(screw)
-    slot = _box_mesh("_Slot_" + name, (0.0, 0.0, head_h - 0.0003), (head_r * 1.65, 0.0015, 0.0022))
-    _apply_bool(screw, slot, "DIFFERENCE", col)
+    _apply_bool(screw, _phillips_cutter("_PH2_" + name, head_h, r_top=0.0030, depth=0.0026), "DIFFERENCE", col)
     screw.location = (cx, cy, z_head_bot)
     screw.data.materials.clear()
     screw.data.materials.append(mat)
     return screw
 
 def create_printable_screws(col, mat):
-    # Build only the 4 clean corner lid thumb screws (external cable clamps removed!).
-    return [
-        _build_single_screw(f"Screw_Lid_{idx + 1}", bx, by, spec.TOTAL_H - 0.0006, 0.0120, 0.0043, 0.0030, col, mat)
+    # Build 4 corner lid screws + 4 underside solar-rail screws + 2 side solar panel-lock PH2 screws.
+    from .lid_mesh import _solar_rail_specs
+    out = [
+        _build_single_screw(f"Screw_Lid_{idx + 1}", bx, by, spec.TOTAL_H - 0.0006, 0.0120, 0.0043, 0.0036, col, mat)
         for idx, (bx, by) in enumerate(spec.BOSS_XY)
     ]
+    dy = spec.SOLAR_RAIL_PEG_DY
+    z_clamp = spec.TOTAL_H + spec.SOLAR_ELEV + 0.0017
+    clamp_y = {"TL": 0.0660, "BR": -0.0540}
+    for tag, ix, wx, px, cy in _solar_rail_specs():
+        rs = _build_single_screw("Screw_Rail_" + tag, px, cy - dy, spec.BASE_H, 0.0120, 0.0043, 0.0036, col, mat)
+        rs.rotation_euler = (math.pi, 0.0, 0.0)
+        out.append(rs)
+        if tag in clamp_y:
+            x_head = wx - ix * (0.0045 * 0.5 + 0.0044)
+            cs = _build_single_screw("Screw_Clamp_" + tag, x_head, clamp_y[tag], z_clamp, 0.0105, 0.0048, 0.0036, col, mat)
+            cs.rotation_euler = (0.0, -ix * math.pi * 0.5, 0.0)
+            out.append(cs)
+    return out
 
 def export_accessories_flat(door, locks, path, export_fn):
-    # Lay OLED sun-shield door + 4 solar corner locks (upside-down) flat on Z=0 for support-free printing.
+    # Lay OLED sun-shield door flat + 4 C-channel solar rails on end (X-rot 90 deg) for support-free printing.
     items = [door, *locks]
     saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in items]
     targets = [(door, (0.0, 0.0, 0.0), 0.0, 0.0)]
     for i, lk in enumerate(locks):
-        targets.append((lk, (math.pi, 0.0, 0.0), 0.044 + (i % 2) * 0.026, (i // 2) * 0.026))
+        targets.append((lk, (math.pi * 0.5, 0.0, 0.0), 0.046 + i * 0.028, 0.0))
     for obj, rot, tx, ty in targets:
         obj.rotation_euler, obj.location = rot, (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()
