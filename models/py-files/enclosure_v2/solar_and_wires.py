@@ -60,12 +60,12 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
         add_wire(f"Enc_PH_Bus_{idx}", [(0.025, -0.062 + dy, 0.012), (-0.022, -0.056 + dy, 0.013), (-0.069, ty, 0.016)], mats[ckey], col, 0.00055)
 
     # 5. Realistic external probes exiting cleanly through the measured flush closed round ports.
-    add_cylinder("Enc_BNC_Plug", (0.041, -0.105, 0.0160), 0.0065, 0.010, mats["metal"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_cylinder("Enc_BNC_Boot", (0.041, -0.113, 0.0160), 0.0042, 0.007, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_wire("Enc_PH_Coax", [(0.041, -0.116, 0.0160), (0.036, -0.128, 0.010), (0.026, -0.136, 0.007)], mats["probe_body"], col, 0.0018)
-    add_cylinder("Enc_PH_Body", (0.026, -0.168, 0.0065), 0.0056, 0.064, mats["probe_body"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_cylinder("Enc_PH_Cap", (0.026, -0.204, 0.0065), 0.0060, 0.014, mats["btn_blue"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_text_label("Enc_ExtLbl_PH", "pH ELECTRODE", (0.026, -0.218, 0.012), 0.0026, mats["silk_white"], col)
+    add_cylinder("Enc_BNC_Plug", (0.030, -0.105, 0.0160), 0.0065, 0.010, mats["metal"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_cylinder("Enc_BNC_Boot", (0.030, -0.113, 0.0160), 0.0042, 0.007, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_wire("Enc_PH_Coax", [(0.030, -0.116, 0.0160), (0.026, -0.128, 0.010), (0.018, -0.136, 0.007)], mats["probe_body"], col, 0.0018)
+    add_cylinder("Enc_PH_Body", (0.018, -0.168, 0.0065), 0.0056, 0.064, mats["probe_body"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_cylinder("Enc_PH_Cap", (0.018, -0.204, 0.0065), 0.0060, 0.014, mats["btn_blue"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_text_label("Enc_ExtLbl_PH", "pH ELECTRODE", (0.018, -0.218, 0.012), 0.0026, mats["silk_white"], col)
 
     add_wire("Enc_NPK_Jacket", [(0.063, -0.092, 0.0180), (0.063, -0.106, 0.0180), (0.067, -0.125, 0.008)], mats["probe_body"], col, 0.0036)
     add_wire("Enc_Ext_NPK_Yel", [(0.069, -0.082, 0.014), (0.062, -0.094, 0.0180)], mats["yellow"], col, 0.00060)

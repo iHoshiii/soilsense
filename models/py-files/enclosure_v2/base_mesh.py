@@ -104,11 +104,11 @@ def create_base_tray(col, mat):
     for idx, vy in enumerate(spec.VENT_YS):
         _apply_bool(base, _box_mesh(f"_Vent_{idx}", (hw, vy, spec.FLOOR + 0.044), (spec.WALL * 3.0, 0.0028, 0.030)), "DIFFERENCE", col)
 
-    # Hidden internal screw-down cable clamps + left-wall holster bosses (both 100% support-free).
+    # Hidden internal screw-down cable clamps + integrated one-piece left-wall probe holster (support-free).
     from .strain_relief import add_internal_strain_relief
-    from .holster_mesh import add_left_wall_holster_bosses
+    from .holster_mesh import add_integrated_probe_holster
     add_internal_strain_relief(base, col)
-    add_left_wall_holster_bosses(base, col)
+    add_integrated_probe_holster(base, col)
     base.data.materials.clear()
     base.data.materials.append(mat)
     return base

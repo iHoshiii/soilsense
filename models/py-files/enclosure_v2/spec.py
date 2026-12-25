@@ -35,7 +35,7 @@ LIP_DEPTH = 0.0024
 
 # Bottom probe wall (-Y) closed round ports sized to measured cable wraps + IEC BNC spec.
 PROBE_SLOTS = (
-    ("PH_BNC", 0.0410, 0.0160, 0.0160, 0.0080, True),
+    ("PH_BNC", 0.0300, 0.0160, 0.0160, 0.0080, True),
     ("NPK_Cable", 0.0630, 0.0084, 0.0180, 0.0042, True),
     ("Moist_Cable", -0.0380, 0.0074, 0.0160, 0.0037, True),
     ("Temp_Cable", -0.0620, 0.0062, 0.0160, 0.0031, True),
@@ -46,20 +46,20 @@ USBC_Y = 0.0040
 SOLAR_Y = -0.0140
 VENT_YS = (0.044, 0.054, 0.064, 0.074)
 
-# Left-deck lid UI strip (OLED + shield + stacked Scan/View buttons completely clear of 20W solar).
+# Front-strip horizontal landscape UI (OLED + flip-up top-hinged visor + horizontal Scan/View).
 BB_CENTER_X = -0.0550
-OLED_PCB_XY = (-0.0650, 0.0520)
-OLED_WIN_XY = (-0.0650, 0.0500)
-OLED_WIN_WH = (0.0255, 0.0175)
-OLED_HINGE_X = -0.0810
+OLED_PCB_XY = (-0.0660, 0.0420)
+OLED_WIN_XY = (-0.0680, 0.0420)
+OLED_WIN_WH = (0.0175, 0.0255)
+OLED_HINGE_X = -0.0530
 OLED_HINGE_Z = TOTAL_H + 0.0037
-SCAN_BTN_XY = (-0.0650, -0.0180)
-VIEW_BTN_XY = (-0.0650, -0.0540)
-BTN_POCKET_W = 0.0136
-BTN_POCKET_H = 0.0126
+SCAN_BTN_XY = (-0.0660, -0.0180)
+VIEW_BTN_XY = (-0.0660, -0.0540)
+BTN_POCKET_W = 0.0126
+BTN_POCKET_H = 0.0136
 BTN_POCKET_DEPTH = 0.0015
-BTN_PIN_DX = 0.0061
-BTN_PIN_DY = 0.0028
+BTN_PIN_DX = 0.0028
+BTN_PIN_DY = 0.0061
 
 # Right-deck 20W solar panel (248 x 122 x 3 mm) elevated 18.0 mm on 4 slide-in C-channel edge rails.
 SOLAR_LID_XY = (0.0237, 0.0000)

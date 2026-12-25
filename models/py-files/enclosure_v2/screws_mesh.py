@@ -120,7 +120,7 @@ def create_printable_screws(col, mat):
     ]
     dy = spec.SOLAR_RAIL_PEG_DY
     z_clamp = spec.TOTAL_H + spec.SOLAR_ELEV + 0.0017
-    clamp_y = {"TL": 0.0660, "BR": -0.0540}
+    clamp_y = {"TR": 0.0540, "BR": -0.0540}
     for tag, ix, wx, px, cy in _solar_rail_specs():
         rs = _build_single_screw("Screw_Rail_" + tag, px, cy - dy, spec.BASE_H, 0.0120, 0.0043, 0.0036, col, mat)
         rs.rotation_euler = (math.pi, 0.0, 0.0)
@@ -130,17 +130,23 @@ def create_printable_screws(col, mat):
             cs = _build_single_screw("Screw_Clamp_" + tag, x_head, clamp_y[tag], z_clamp, 0.0105, 0.0048, 0.0036, col, mat)
             cs.rotation_euler = (0.0, -ix * math.pi * 0.5, 0.0)
             out.append(cs)
+    px, py = spec.OLED_PCB_XY
+    for tag, by in (("R", py - 0.0215), ("L", py + 0.0215)):
+        oscr = _build_single_screw("Screw_OLED_" + tag, px - 0.0020, by, spec.BASE_H - 0.0092, 0.0085, 0.0043, 0.0036, col, mat)
+        oscr.rotation_euler = (math.pi, 0.0, 0.0)
+        out.append(oscr)
     return out
 
-def export_accessories_flat(door, locks, clamps, path, export_fn):
-    # Lay OLED door + 2 internal cable clamp bars + 4 solar rails on Z=0 (100% support-free).
-    items = [door, *locks, *clamps]
+def export_accessories_flat(door, locks, clamps, oled_clamp, path, export_fn):
+    # Lay OLED door + OLED back clamp + 2 internal cable clamp bars + 4 solar rails on Z=0 (support-free).
+    items = [door, *locks, *clamps, oled_clamp]
     saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in items]
     targets = [(door, (0.0, 0.0, 0.0), 0.0, 0.0)]
     for i, lk in enumerate(locks):
         targets.append((lk, (math.pi * 0.5, 0.0, 0.0), 0.046 + i * 0.028, 0.0))
     for i, cb in enumerate(clamps):
         targets.append((cb, (math.pi, 0.0, 0.0), i * 0.058, 0.036))
+    targets.append((oled_clamp, (0.0, 0.0, 0.0), 0.120, 0.036))
     for obj, rot, tx, ty in targets:
         obj.rotation_euler, obj.location = rot, (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()

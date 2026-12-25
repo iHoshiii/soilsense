@@ -72,8 +72,8 @@ def populate_hardware_fit_check(col, mats):
     add_box("Fit_SD_Card", (sd_x_pin + 0.0024, sd_cy, z_sd + 0.0432), (0.0010, 0.0110, 0.0055), mats["probe_body"], col)
     add_text_label("FitLbl_SD", "microSD\n42mm VERT", (sd_x_pin + 0.0046, sd_cy, z_sd + 0.0220), 0.0021, mats["silk_white"], col)
 
-    # 5. Bottom-Right Bay: pH Board (32 x 42 x 13 mm) with 22 mm card gap + TTL485 (22 x 52 x 12 mm).
-    phx, phy = 0.041, -0.069
+    # 5. Bottom-Right Bay: pH Board (32 x 42 x 13 mm, 4.5 mm clear of NPK clamp) + TTL485 (22 x 52 x 12 mm).
+    phx, phy = 0.030, -0.069
     add_box("Fit_PH_PCB", (phx, phy, z0 + 0.0050), (0.0320, 0.0420, 0.0020), mats["probe_body"], col)
     add_box("Fit_PH_Pot", (phx - 0.008, phy + 0.008, z0 + 0.0095), (0.0090, 0.0050, 0.0080), mats["btn_blue"], col)
     add_cylinder("Fit_PH_PotScrew", (phx - 0.008, phy + 0.008, z0 + 0.0140), 0.0013, 0.0010, mats["brass"], col)
@@ -88,24 +88,26 @@ def populate_hardware_fit_check(col, mats):
     add_text_label("FitLbl_TTL", "TTL485\n22x52", (tx, ty + 0.014, z0 + 0.008), 0.0024, mats["silk_white"], col)
 
 def add_lid_mounted_ui(col, mats, lid):
-    # Horizontal 28x28x3 mm OLED (27x19 mm glass) in underside cradle + 13x12 mm (14x14 cap) buttons.
+    # Landscape 28x28x3 mm OLED (19x27 glass, 4 pins at +X) + horizontal 12x13 mm Scan/View buttons.
     objs = []
     px, py = spec.OLED_PCB_XY
     ox, oy = spec.OLED_WIN_XY
     z_under = spec.BASE_H
     objs.append(add_box("LidUI_OLED_PCB", (px, py, z_under - 0.0026), (0.0280, 0.0280, 0.0016), mats["pcb_blue"], col))
-    objs.append(add_box("LidUI_OLED_Glass", (ox, oy, z_under - 0.0009), (0.0270, 0.0190, 0.0020), mats["oled_glass"], col))
-    objs.append(add_text_label("LidUI_OLED_Txt", "SOILSENSE\n0.96 OLED", (ox, oy, z_under + 0.0002), 0.0023, mats["oled_cyan"], col))
-    # Straight 4-pin OLED header + 14 mm female DuPont plugs pointing down (checks worst-case 24 mm clearance).
-    objs.append(add_box("LidUI_OLED_Hdr", (px, py + 0.0124, z_under - 0.0046), (0.0102, 0.0024, 0.0024), mats["dupont"], col))
+    objs.append(add_box("LidUI_OLED_Glass", (ox, oy, z_under - 0.0009), (0.0190, 0.0270, 0.0020), mats["oled_glass"], col))
+    txt = add_text_label("LidUI_OLED_Txt", "SOILSENSE\n0.96 OLED", (ox, oy, z_under + 0.0002), 0.0023, mats["oled_cyan"], col)
+    txt.rotation_euler = (0.0, 0.0, -math.pi * 0.5)
+    objs.append(txt)
+    # Straight 4-pin OLED header at +X edge + 14 mm female DuPont plugs pointing down (100% clear of clamp).
+    objs.append(add_box("LidUI_OLED_Hdr", (px + 0.0124, py, z_under - 0.0046), (0.0024, 0.0102, 0.0024), mats["dupont"], col))
     for idx, ckey in enumerate(("black", "red", "blue", "green")):
-        pin_x = px + (idx - 1.5) * 0.00254
-        objs.append(add_box(f"LidUI_OLED_Pin_{idx}", (pin_x, py + 0.0124, z_under - 0.0085), (0.0006, 0.0006, 0.0064), mats["metal"], col))
-        objs.append(add_box(f"LidUI_OLED_Plug_{idx}", (pin_x, py + 0.0124, z_under - 0.0150), (0.0020, 0.0020, 0.0140), mats[ckey], col))
+        pin_y = py + (idx - 1.5) * 0.00254
+        objs.append(add_box(f"LidUI_OLED_Pin_{idx}", (px + 0.0124, pin_y, z_under - 0.0085), (0.0006, 0.0006, 0.0064), mats["metal"], col))
+        objs.append(add_box(f"LidUI_OLED_Plug_{idx}", (px + 0.0124, pin_y, z_under - 0.0150), (0.0020, 0.0020, 0.0140), mats[ckey], col))
 
     z_pfloor = spec.TOTAL_H - spec.BTN_POCKET_DEPTH
     for bname, (bx, by), cmat in (("Scan", spec.SCAN_BTN_XY, mats["btn_blue"]), ("View", spec.VIEW_BTN_XY, mats["white"])):
-        objs.append(add_box(f"LidUI_{bname}_Body", (bx, by, z_pfloor + 0.0035), (0.0130, 0.0120, 0.0070), mats["probe_body"], col))
+        objs.append(add_box(f"LidUI_{bname}_Body", (bx, by, z_pfloor + 0.0035), (0.0120, 0.0130, 0.0070), mats["probe_body"], col))
         objs.append(add_cylinder(f"LidUI_{bname}_Cap", (bx, by, z_pfloor + 0.0095), 0.0065, 0.0050, cmat, col))
         for idx, (dx, dy) in enumerate((
             (-spec.BTN_PIN_DX, spec.BTN_PIN_DY), (spec.BTN_PIN_DX, spec.BTN_PIN_DY),

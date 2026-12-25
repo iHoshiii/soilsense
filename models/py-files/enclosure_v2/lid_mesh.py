@@ -57,7 +57,7 @@ def create_lid(col, mat):
     for tag, sx in (("L", -lip_x), ("R", lip_x)):
         _apply_bool(lid, _box_mesh("_Lip_" + tag, (sx, 0.0, spec.BASE_H - spec.LIP_DEPTH * 0.5 + 0.0005), (spec.LIP_THICK, 0.140, spec.LIP_DEPTH + 0.001)), "UNION", col)
 
-    # Two lid-mounted 13.6 x 12.6 mm button pockets (1.0 mm floor) + 4 oblong 2.2x3.2 mm pin slots each.
+    # Two horizontal lid-mounted 12.6 x 13.6 mm button pockets (1.0 mm floor) + 4 oblong pin slots each.
     pw, ph, pdep = spec.BTN_POCKET_W, spec.BTN_POCKET_H, spec.BTN_POCKET_DEPTH
     for bname, (bx, by) in (("Scan", spec.SCAN_BTN_XY), ("View", spec.VIEW_BTN_XY)):
         _apply_bool(lid, _box_mesh("_BtnPkt_" + bname, (bx, by, spec.TOTAL_H - pdep * 0.5 + 0.0005), (pw, ph, pdep + 0.001)), "DIFFERENCE", col)
@@ -65,24 +65,27 @@ def create_lid(col, mat):
             (-spec.BTN_PIN_DX, spec.BTN_PIN_DY), (spec.BTN_PIN_DX, spec.BTN_PIN_DY),
             (-spec.BTN_PIN_DX, -spec.BTN_PIN_DY), (spec.BTN_PIN_DX, -spec.BTN_PIN_DY),
         )):
-            _apply_bool(lid, _box_mesh(f"_BtnSlot_{bname}_{idx}", (bx + dx, by + dy, spec.BASE_H + 0.0005), (0.0022, 0.0032, 0.006)), "DIFFERENCE", col)
+            _apply_bool(lid, _box_mesh(f"_BtnSlot_{bname}_{idx}", (bx + dx, by + dy, spec.BASE_H + 0.0005), (0.0032, 0.0022, 0.006)), "DIFFERENCE", col)
 
-    # Horizontal 0.96" OLED underside cradle (30.0 x 30.0 mm inner for 28x28 PCB) + 25.5 x 17.5 mm window.
+    # Landscape 0.96" OLED underside pocket (30x30 mm, pins at +X) + 2 threaded M5.5 bosses along Y.
+    from .screws_mesh import cut_threaded_hole_axis
     px, py = spec.OLED_PCB_XY
     ox, oy = spec.OLED_WIN_XY
     ow, oh = spec.OLED_WIN_WH
     cradle_h = 0.0038
     z_cr = spec.BASE_H - cradle_h * 0.5 + 0.0004
-    for tag, dx in (("L", -0.0160), ("R", 0.0160)):
-        _apply_bool(lid, _box_mesh("_OLEDRail_" + tag, (px + dx, py, z_cr), (0.0020, 0.0306, cradle_h + 0.0008)), "UNION", col)
-    _apply_bool(lid, _box_mesh("_OLEDStop", (px, py - 0.0161, z_cr), (0.0340, 0.0020, cradle_h + 0.0008)), "UNION", col)
-    for idx, (dx, dy) in enumerate(((-0.0115, 0.0115), (0.0115, 0.0115), (-0.0115, -0.0115), (0.0115, -0.0115))):
-        _apply_bool(lid, _cyl_mesh(f"_OLEDPin_{idx}", (px + dx, py + dy, z_cr), 0.00078, cradle_h + 0.0008, 18), "UNION", col)
-    _apply_bool(lid, _box_mesh("_OLEDHdrRelief", (px, py + 0.0124, spec.BASE_H + 0.0006), (0.0130, 0.0040, 0.0020)), "DIFFERENCE", col)
+    for tag, dy in (("Bot", -0.0160), ("Top", 0.0160)):
+        _apply_bool(lid, _box_mesh("_OLEDRail_" + tag, (px, py + dy, z_cr), (0.0306, 0.0020, cradle_h + 0.0008)), "UNION", col)
+    _apply_bool(lid, _box_mesh("_OLEDStop", (px - 0.0161, py, z_cr), (0.0020, 0.0340, cradle_h + 0.0008)), "UNION", col)
+    for idx, dy in enumerate((-0.0115, 0.0115)):
+        _apply_bool(lid, _cyl_mesh(f"_OLEDPin_{idx}", (px - 0.0115, py + dy, spec.BASE_H - 0.0010), 0.00078, 0.0026, 18), "UNION", col)
+    for tag, by in (("R", py - 0.0215), ("L", py + 0.0215)):
+        _apply_bool(lid, _cyl_mesh("_OLEDBoss_" + tag, (px - 0.0020, by, spec.BASE_H - 0.0031), 0.0050, 0.0070, 28), "UNION", col)
+        cut_threaded_hole_axis(lid, col, "_OLEDThr_" + tag, (px - 0.0020, by, spec.BASE_H - 0.0076), (px - 0.0020, by, spec.BASE_H - 0.0004))
+    _apply_bool(lid, _box_mesh("_OLEDHdrRelief", (px + 0.0124, py, spec.BASE_H + 0.0006), (0.0040, 0.0130, 0.0020)), "DIFFERENCE", col)
     _apply_bool(lid, _box_mesh("_OLEDWin", (ox, oy, spec.BASE_H + 0.0012), (ow, oh, 0.008)), "DIFFERENCE", col)
 
-    # Integral OLED sun-shield hinge knuckles: smooth 4.3 mm top bore + threaded M4.2x1.4 bottom lock knuckle.
-    from .screws_mesh import cut_threaded_hole_axis
+    # Top-hinged flip-up OLED sun-shield knuckles (parallel to Y at +X edge of OLED window).
     hx, hz = spec.OLED_HINGE_X, spec.OLED_HINGE_Z
     for tag, dy, klen in (("Top", 0.0078, 0.0044), ("Bot", -0.0080, 0.0048)):
         _apply_bool(lid, _cyl_y_mesh("_HingeK_" + tag, (hx, oy + dy, hz), 0.0036, klen), "UNION", col)
@@ -93,7 +96,7 @@ def create_lid(col, mat):
         (hx, oy - 0.0050, hz), (hx, oy - 0.0114, hz),
         r_min=0.00175, r_maj=0.00230, pitch=0.0014,
     )
-    _apply_bool(lid, _box_mesh("_DoorDetent", (ox + ow * 0.5 + 0.0024, oy, spec.TOTAL_H - 0.0002), (0.0016, 0.0068, 0.0012)), "DIFFERENCE", col)
+    _apply_bool(lid, _box_mesh("_DoorDetent", (ox - ow * 0.5 - 0.0024, oy, spec.TOTAL_H - 0.0002), (0.0016, 0.0068, 0.0012)), "DIFFERENCE", col)
 
     # Right-deck solar cable pass-through slot, 4 anti-spin rail sockets, and 4 underside rail screw holes.
     slx, sly = spec.SOLAR_SLOT_XY
