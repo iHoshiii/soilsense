@@ -39,7 +39,11 @@ def populate_hardware_fit_check(col, mats):
     for side, dx in (("L", -0.0115), ("R", 0.0115)):
         add_box(f"Fit_ESP32_Hdr_{side}", (ex + dx, -0.001, z_bb + 0.0013), (0.0024, 0.0390, 0.0026), mats["ic_black"], col)
         add_box(f"Fit_ESP32_Pins_{side}", (ex + dx, -0.001, z_bb + 0.0046), (0.0014, 0.0380, 0.0008), mats["gold"], col)
-    add_box("Fit_DS18B20_Adp", (bb_x + 0.008, 0.042, z_bb + 0.0060), (0.0210, 0.0240, 0.0120), mats["term_green"], col)
+    # Straight-pin DS18B20 adapter standing vertically on E16-E18 (21 mm wide x 24 mm tall + green terminal).
+    tx_ds, ty_ds = bb_x + 0.00381, 0.0381
+    add_box("Fit_DS18B20_Hdr", (tx_ds, ty_ds, z_bb + 0.0013), (0.0024, 0.0076, 0.0026), mats["dupont"], col)
+    add_box("Fit_DS18B20_PCB", (tx_ds + 0.0004, ty_ds, z_bb + 0.0148), (0.0016, 0.0210, 0.0240), mats["pcb_blue"], col)
+    add_box("Fit_DS18B20_Adp", (tx_ds + 0.0054, ty_ds, z_bb + 0.0210), (0.0086, 0.0155, 0.0105), mats["term_green"], col)
 
     # 2. 3-Slot 18650 Battery Holder (80 x 60 x 22 mm measured) with 2 red 64x18 mm cells in Top-Right Bay.
     bx, by = 0.033, 0.060
@@ -58,16 +62,15 @@ def populate_hardware_fit_check(col, mats):
     add_box("Fit_PM_Solar", (px + 0.018, spec.SOLAR_Y, z0 + 0.0085), (0.008, 0.012, 0.008), mats["term_green"], col)
     add_text_label("FitLbl_PM", "POWER MGR (D)\n45 x 40 x 10.1", (px - 0.002, py - 0.008, z0 + 0.006), 0.0026, mats["silk_white"], col)
 
-    # 4. Direct-pinned Catalex 6-pin microSD (42 x 24 x 5 mm + 5 mm pins) into breadboard A56-A61.
+    # 4. Straight-pin Catalex 6-pin microSD standing vertically on A56-A61 (24 mm wide x 42 mm tall).
     sd_x_pin = bb_x + 0.01397
     sd_cy = -0.06731
-    sd_cx = sd_x_pin + 0.0020 + 0.0210
-    z_sd = z_bb + 0.0034
+    z_sd = z_bb + 0.0028
     add_box("Fit_SD_Hdr", (sd_x_pin, sd_cy, z_bb + 0.0013), (0.0024, 0.0156, 0.0026), mats["dupont"], col)
-    add_box("Fit_SD_PCB", (sd_cx, sd_cy, z_sd + 0.0008), (0.0420, 0.0240, 0.0016), mats["pcb_blue"], col)
-    add_box("Fit_SD_Cage", (sd_cx + 0.0085, sd_cy, z_sd + 0.0030), (0.0150, 0.0145, 0.0032), mats["metal"], col)
-    add_box("Fit_SD_Card", (sd_cx + 0.0180, sd_cy, z_sd + 0.0028), (0.0065, 0.0110, 0.0012), mats["probe_body"], col)
-    add_text_label("FitLbl_SD", "microSD\n42x24 (A56-61)", (sd_cx - 0.004, sd_cy + 0.004, z_sd + 0.0052), 0.0021, mats["silk_white"], col)
+    add_box("Fit_SD_PCB", (sd_x_pin + 0.0004, sd_cy, z_sd + 0.0210), (0.0016, 0.0240, 0.0420), mats["pcb_blue"], col)
+    add_box("Fit_SD_Cage", (sd_x_pin + 0.0026, sd_cy, z_sd + 0.0325), (0.0032, 0.0145, 0.0155), mats["metal"], col)
+    add_box("Fit_SD_Card", (sd_x_pin + 0.0024, sd_cy, z_sd + 0.0432), (0.0010, 0.0110, 0.0055), mats["probe_body"], col)
+    add_text_label("FitLbl_SD", "microSD\n42mm VERT", (sd_x_pin + 0.0046, sd_cy, z_sd + 0.0220), 0.0021, mats["silk_white"], col)
 
     # 5. Bottom-Right Bay: pH Board (32 x 42 x 13 mm) with 22 mm card gap + TTL485 (22 x 52 x 12 mm).
     phx, phy = 0.041, -0.069

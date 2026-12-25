@@ -36,7 +36,7 @@ LIP_DEPTH = 0.0024
 # Bottom probe wall (-Y) closed round ports sized to measured cable wraps + IEC BNC spec.
 PROBE_SLOTS = (
     ("PH_BNC", 0.0410, 0.0160, 0.0160, 0.0080, True),
-    ("NPK_Cable", 0.0660, 0.0084, 0.0180, 0.0042, True),
+    ("NPK_Cable", 0.0630, 0.0084, 0.0180, 0.0042, True),
     ("Moist_Cable", -0.0380, 0.0074, 0.0160, 0.0037, True),
     ("Temp_Cable", -0.0620, 0.0062, 0.0160, 0.0031, True),
 )
@@ -52,7 +52,7 @@ OLED_PCB_XY = (-0.0650, 0.0520)
 OLED_WIN_XY = (-0.0650, 0.0500)
 OLED_WIN_WH = (0.0255, 0.0175)
 OLED_HINGE_X = -0.0810
-OLED_HINGE_Z = TOTAL_H + 0.0014
+OLED_HINGE_Z = TOTAL_H + 0.0037
 SCAN_BTN_XY = (-0.0650, -0.0180)
 VIEW_BTN_XY = (-0.0650, -0.0540)
 BTN_POCKET_W = 0.0136

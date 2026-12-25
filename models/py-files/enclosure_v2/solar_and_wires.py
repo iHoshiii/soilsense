@@ -67,14 +67,14 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
     add_cylinder("Enc_PH_Cap", (0.026, -0.204, 0.0065), 0.0060, 0.014, mats["btn_blue"], col, (math.pi * 0.5, 0.0, 0.0))
     add_text_label("Enc_ExtLbl_PH", "pH ELECTRODE", (0.026, -0.218, 0.012), 0.0026, mats["silk_white"], col)
 
-    add_wire("Enc_NPK_Jacket", [(0.066, -0.092, 0.0180), (0.066, -0.106, 0.0180), (0.070, -0.125, 0.008)], mats["probe_body"], col, 0.0036)
-    add_wire("Enc_Ext_NPK_Yel", [(0.070, -0.082, 0.014), (0.065, -0.094, 0.0180)], mats["yellow"], col, 0.00060)
-    add_wire("Enc_Ext_NPK_Blu", [(0.074, -0.082, 0.014), (0.067, -0.094, 0.0180)], mats["blue"], col, 0.00060)
-    add_cylinder("Enc_NPK_Gland", (0.070, -0.127, 0.008), 0.0044, 0.009, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_box("Enc_NPK_Head", (0.070, -0.146, 0.007), (0.036, 0.030, 0.012), mats["probe_body"], col)
+    add_wire("Enc_NPK_Jacket", [(0.063, -0.092, 0.0180), (0.063, -0.106, 0.0180), (0.067, -0.125, 0.008)], mats["probe_body"], col, 0.0036)
+    add_wire("Enc_Ext_NPK_Yel", [(0.069, -0.082, 0.014), (0.062, -0.094, 0.0180)], mats["yellow"], col, 0.00060)
+    add_wire("Enc_Ext_NPK_Blu", [(0.073, -0.082, 0.014), (0.064, -0.094, 0.0180)], mats["blue"], col, 0.00060)
+    add_cylinder("Enc_NPK_Gland", (0.067, -0.127, 0.008), 0.0044, 0.009, mats["ic_black"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_box("Enc_NPK_Head", (0.067, -0.146, 0.007), (0.036, 0.030, 0.012), mats["probe_body"], col)
     for idx, dx in enumerate((-0.011, 0.0, 0.011)):
-        add_cylinder(f"Enc_NPK_Prong_{idx}", (0.070 + dx, -0.187, 0.007), 0.0015, 0.052, mats["steel"], col, (math.pi * 0.5, 0.0, 0.0))
-    add_text_label("Enc_ExtLbl_NPK", "NPK PROBE", (0.070, -0.219, 0.012), 0.0026, mats["silk_white"], col)
+        add_cylinder(f"Enc_NPK_Prong_{idx}", (0.067 + dx, -0.187, 0.007), 0.0015, 0.052, mats["steel"], col, (math.pi * 0.5, 0.0, 0.0))
+    add_text_label("Enc_ExtLbl_NPK", "NPK PROBE", (0.067, -0.219, 0.012), 0.0026, mats["silk_white"], col)
 
     for dx, ckey in ((-0.0018, "yellow"), (-0.0006, "black"), (0.0006, "black"), (0.0018, "red")):
         add_wire("Enc_Ext_Moist_" + ckey + f"{dx:.4f}", [(-0.038 + dx, -0.072, 0.016), (-0.038 + dx, -0.092, 0.0160), (-0.038 + dx, -0.106, 0.0160), (-0.040 + dx, -0.125, 0.006)], mats[ckey], col, 0.00075)

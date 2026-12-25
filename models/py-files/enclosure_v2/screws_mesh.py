@@ -57,14 +57,16 @@ def make_thread_solid(name, cx, cy, z_bot, z_top, r_min, r_maj, pitch=0.0015, se
         coords.append(row)
     return _mesh_from_rings(name, cx, cy, z_bot, z_top, coords)
 
-def cut_threaded_hole_axis(target, col, name, p_start, p_end):
-    # Subtract a shop-safe M5.5x1.5 helical track oriented along any axis from p_start to p_end.
+def cut_threaded_hole_axis(target, col, name, p_start, p_end, r_min=None, r_maj=None, pitch=None):
+    # Subtract a shop-safe helical track oriented along any axis from p_start to p_end.
     v0, v1 = Vector(p_start), Vector(p_end)
     vec = v1 - v0
-    length = vec.length
     cutter = make_thread_solid(
-        name, 0.0, 0.0, 0.0, length,
-        spec.HOLE_R_MIN, spec.HOLE_R_MAJ, spec.THREAD_PITCH, segs=24, ang_off=0.137,
+        name, 0.0, 0.0, 0.0, vec.length,
+        spec.HOLE_R_MIN if r_min is None else r_min,
+        spec.HOLE_R_MAJ if r_maj is None else r_maj,
+        spec.THREAD_PITCH if pitch is None else pitch,
+        segs=24, ang_off=0.137,
     )
     cutter.rotation_euler = vec.normalized().to_track_quat("Z", "Y").to_euler()
     cutter.location = p_start
@@ -130,13 +132,15 @@ def create_printable_screws(col, mat):
             out.append(cs)
     return out
 
-def export_accessories_flat(door, locks, path, export_fn):
-    # Lay OLED sun-shield door flat + 4 C-channel solar rails on end (X-rot 90 deg) for support-free printing.
-    items = [door, *locks]
+def export_accessories_flat(door, locks, clamps, path, export_fn):
+    # Lay OLED door + 2 internal cable clamp bars + 4 solar rails on Z=0 (100% support-free).
+    items = [door, *locks, *clamps]
     saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in items]
     targets = [(door, (0.0, 0.0, 0.0), 0.0, 0.0)]
     for i, lk in enumerate(locks):
         targets.append((lk, (math.pi * 0.5, 0.0, 0.0), 0.046 + i * 0.028, 0.0))
+    for i, cb in enumerate(clamps):
+        targets.append((cb, (math.pi, 0.0, 0.0), i * 0.058, 0.036))
     for obj, rot, tx, ty in targets:
         obj.rotation_euler, obj.location = rot, (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()

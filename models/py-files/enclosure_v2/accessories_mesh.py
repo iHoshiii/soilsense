@@ -9,20 +9,20 @@ from .lid_mesh import _cyl_y_mesh, _solar_rail_specs
 def create_oled_door(col, mat):
     # Hinged sun-shield door with pivot directly on the hinge axis for smooth opening in Blender.
     hx, (ox, oy), hz, z_lid = spec.OLED_HINGE_X, spec.OLED_WIN_XY, spec.OLED_HINGE_Z, spec.TOTAL_H
-    door_w = (ox + spec.OLED_WIN_WH[0] * 0.5 + 0.0038) - (hx + 0.0014)
+    door_w = (ox + spec.OLED_WIN_WH[0] * 0.5 + 0.0038) - (hx + 0.0022)
     door_h = spec.OLED_WIN_WH[1] + 0.0046
-    leaf_x = 0.0014 + door_w * 0.5
+    leaf_x = 0.0022 + door_w * 0.5
     leaf_z = (z_lid + 0.0011) - hz
 
     door = _box_mesh("Enclosure_OLED_Door", (leaf_x, 0.0, leaf_z), (door_w, door_h, 0.0020))
     col.objects.link(door)
 
-    # Center interlocking hinge knuckle (0.45 mm side gap, 2.30 mm bore for 1.70 mm pin).
-    _apply_bool(door, _cyl_y_mesh("_DoorKnuckle", (0.0, 0.0, 0.0), 0.0024, 0.0101), "UNION", col)
-    _apply_bool(door, _box_mesh("_DoorArm", (0.0020, 0.0, leaf_z), (0.0046, 0.0097, 0.0020)), "UNION", col)
-    _apply_bool(door, _cyl_y_mesh("_DoorBore", (0.0, 0.0, 0.0), 0.00115, 0.015), "DIFFERENCE", col)
+    # Center interlocking hinge knuckle (0.5 mm side gap, 4.60 mm bore clears 4.00 mm threaded tip by 0.30 mm/side).
+    _apply_bool(door, _cyl_y_mesh("_DoorKnuckle", (0.0, 0.0, 0.0), 0.00345, 0.0102), "UNION", col)
+    _apply_bool(door, _box_mesh("_DoorArm", (0.0024, 0.0, leaf_z + 0.0006), (0.0056, 0.0098, 0.0032)), "UNION", col)
+    _apply_bool(door, _cyl_y_mesh("_DoorBore", (0.0, 0.0, 0.0), 0.00230, 0.015), "DIFFERENCE", col)
 
-    rx = 0.0014 + door_w
+    rx = 0.0022 + door_w
     _apply_bool(door, _box_mesh("_DoorTab", (rx + 0.0016, 0.0, leaf_z + 0.0008), (0.0042, 0.0095, 0.0026)), "UNION", col)
     _apply_bool(door, _box_mesh("_DoorSnapNub", (ox + spec.OLED_WIN_WH[0] * 0.5 + 0.0024 - hx, 0.0, leaf_z - 0.0012), (0.0011, 0.0062, 0.0010)), "UNION", col)
 
@@ -72,8 +72,8 @@ def add_lid_labels(col, lid, door, accent_mat, light_mat):
         ("Temp", "TEMP", (-0.062, -0.091, z_top), 0.0024, lid, accent_mat),
         ("Moist", "MOIST", (-0.038, -0.091, z_top), 0.0024, lid, accent_mat),
         ("PH", "pH BNC", (0.041, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("NPK", "NPK", (0.066, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("Door", "OLED SHIELD", (0.016, 0.0, 0.0009), 0.0023, door, light_mat),
+        ("NPK", "NPK", (0.063, -0.091, z_top), 0.0024, lid, accent_mat),
+        ("Door", "OLED SHIELD", (0.017, 0.0, -0.0014), 0.0023, door, light_mat),
     )
     for tag, text, loc, size, parent, lmat in specs:
         fc = bpy.data.curves.new("Lbl_" + tag, type="FONT")
@@ -86,30 +86,30 @@ def add_lid_labels(col, lid, door, accent_mat, light_mat):
         obj.parent = parent
 
 def create_hinge_pin(col, mat, name="OLED_Hinge_Pin"):
-    # Printable 1.70 mm D-flat hinge pin with 3.4 mm stop cap (0.30 mm radial clearance in 2.30 mm bore).
-    segs, r_pin, r_cap, z_flat, pin_len, cap_len = 20, 0.00085, 0.00170, -0.00068, 0.0198, 0.0016
-    def _d_ring(yv, rv):
-        return [(rv * math.cos(2 * math.pi * i / segs), yv, max(z_flat, rv * math.sin(2 * math.pi * i / segs))) for i in range(segs)]
-    y0, y1 = -pin_len * 0.5, pin_len * 0.5
-    rings = [_d_ring(y0, r_pin), _d_ring(y1 - 0.0001, r_pin), _d_ring(y1, r_cap), _d_ring(y1 + cap_len, r_cap)]
-    bm = bmesh.new()
-    va, vb = bm.verts.new((0.0, y0, 0.0)), bm.verts.new((0.0, y1 + cap_len, 0.0))
-    rv = [[bm.verts.new(p) for p in ring] for ring in rings]
-    for i in range(segs):
-        j = (i + 1) % segs
-        bm.faces.new((va, rv[0][i], rv[0][j]))
-        bm.faces.new((vb, rv[-1][j], rv[-1][i]))
-    for r in range(len(rv) - 1):
-        for i in range(segs):
-            j = (i + 1) % segs
-            bm.faces.new((rv[r][i], rv[r + 1][j], rv[r][j]))
-            bm.faces.new((rv[r][i], rv[r + 1][i], rv[r + 1][j]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    mesh = bpy.data.meshes.new(name + "_Mesh")
-    bm.to_mesh(mesh)
-    bm.free()
-    pin = bpy.data.objects.new(name, mesh)
-    pin.location = (spec.OLED_HINGE_X, spec.OLED_WIN_XY[1], spec.OLED_HINGE_Z)
-    pin.data.materials.append(mat)
+    # Locking M4.2x1.4 hinge screw: Phillips pan head (top) + smooth 3.6 mm pivot + threaded tip (locks bottom knuckle).
+    from .screws_mesh import _mesh_from_rings, _phillips_cutter, _thread_profile
+    segs, head_r, head_h, smooth_l, thr_l = 24, 0.0033, 0.0028, 0.0148, 0.0056
+    r_piv, r_min, r_maj, pitch = 0.00180, 0.00145, 0.00200, 0.0014
+    total_s = smooth_l + thr_l
+    rings = max(14, int(round(thr_l / 0.00022)))
+    coords = []
+    for iz in range(rings + 1):
+        z = -total_s + thr_l * (iz / rings)
+        taper = min(1.0, max(0.0, (z + total_s) / 0.0008), max(0.0, (-smooth_l - z) / 0.0008))
+        row = []
+        for it in range(segs):
+            th = 0.137 + 2.0 * math.pi * (it / segs)
+            phase = ((z / pitch) - (th / (2.0 * math.pi))) % 1.0
+            r = r_min + (r_maj - r_min) * _thread_profile(phase) * taper
+            row.append((r * math.cos(th), r * math.sin(th), z))
+        coords.append(row)
+    for z_v, r_v in ((-smooth_l + 0.00015, r_piv), (0.0, r_piv), (0.00015, head_r), (head_h * 0.72, head_r), (head_h, head_r * 0.88)):
+        coords.append([(r_v * math.cos(0.137 + 2.0 * math.pi * (it / segs)), r_v * math.sin(0.137 + 2.0 * math.pi * (it / segs)), z_v) for it in range(segs)])
+    pin = _mesh_from_rings(name, 0.0, 0.0, -total_s, head_h, coords)
     col.objects.link(pin)
+    _apply_bool(pin, _phillips_cutter("_PH1_" + name, head_h, r_top=0.0022, depth=0.0019), "DIFFERENCE", col)
+    pin.rotation_euler = (-math.pi * 0.5, 0.0, 0.0)
+    pin.location = (spec.OLED_HINGE_X, spec.OLED_WIN_XY[1] + 0.0100, spec.OLED_HINGE_Z)
+    pin.data.materials.clear()
+    pin.data.materials.append(mat)
     return pin

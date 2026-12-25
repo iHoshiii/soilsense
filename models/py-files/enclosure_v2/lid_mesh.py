@@ -81,12 +81,18 @@ def create_lid(col, mat):
     _apply_bool(lid, _box_mesh("_OLEDHdrRelief", (px, py + 0.0124, spec.BASE_H + 0.0006), (0.0130, 0.0040, 0.0020)), "DIFFERENCE", col)
     _apply_bool(lid, _box_mesh("_OLEDWin", (ox, oy, spec.BASE_H + 0.0012), (ow, oh, 0.008)), "DIFFERENCE", col)
 
-    # Integral OLED sun-shield door hinge knuckles (2.30 mm shop-safe bore for 1.70 mm D-flat printed pin).
+    # Integral OLED sun-shield hinge knuckles: smooth 4.3 mm top bore + threaded M4.2x1.4 bottom lock knuckle.
+    from .screws_mesh import cut_threaded_hole_axis
     hx, hz = spec.OLED_HINGE_X, spec.OLED_HINGE_Z
-    for tag, dy in (("Top", 0.0074), ("Bot", -0.0074)):
-        _apply_bool(lid, _cyl_y_mesh("_HingeK_" + tag, (hx, oy + dy, hz), 0.0025, 0.0038), "UNION", col)
-        _apply_bool(lid, _box_mesh("_HingeBase_" + tag, (hx, oy + dy, spec.TOTAL_H + 0.0005), (0.0048, 0.0038, 0.0024)), "UNION", col)
-    _apply_bool(lid, _cyl_y_mesh("_HingePinBore", (hx, oy, hz), 0.00115, 0.026), "DIFFERENCE", col)
+    for tag, dy, klen in (("Top", 0.0078, 0.0044), ("Bot", -0.0080, 0.0048)):
+        _apply_bool(lid, _cyl_y_mesh("_HingeK_" + tag, (hx, oy + dy, hz), 0.0036, klen), "UNION", col)
+        _apply_bool(lid, _box_mesh("_HingeBase_" + tag, (hx, oy + dy, spec.TOTAL_H + 0.0018), (0.0070, klen, 0.0044)), "UNION", col)
+    _apply_bool(lid, _cyl_y_mesh("_HingeTopBore", (hx, oy + 0.0078, hz), 0.00230, 0.0080), "DIFFERENCE", col)
+    cut_threaded_hole_axis(
+        lid, col, "_HingeBotThread",
+        (hx, oy - 0.0050, hz), (hx, oy - 0.0114, hz),
+        r_min=0.00175, r_maj=0.00230, pitch=0.0014,
+    )
     _apply_bool(lid, _box_mesh("_DoorDetent", (ox + ow * 0.5 + 0.0024, oy, spec.TOTAL_H - 0.0002), (0.0016, 0.0068, 0.0012)), "DIFFERENCE", col)
 
     # Right-deck solar cable pass-through slot, 4 anti-spin rail sockets, and 4 underside rail screw holes.
