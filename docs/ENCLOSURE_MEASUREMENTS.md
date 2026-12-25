@@ -23,25 +23,35 @@ That absorbs ruler error plus paid-shop FDM print shrinkage while keeping every 
 | Component | Measured `L x W x H` (`mm`) | Equivalent (`cm`) | Target Bay / Cutout (`mm`) | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | Breadboard (bare) | `165 x 55 x 10` | `16.5 x 5.5 x 1.0` | `169 x 59` min (`192 x 64` bay) | With resistors: `10` to `15 mm` tall |
-| Breadboard + M-to-M DuPont plugs | `165 x 55 x 30+` | `16.5 x 5.5 x 3.0+` | `37` inner height | DuPont plug alone is `15 mm` tall (`10 + 15 + wire bend`) |
-| 3-slot 18650 battery holder | `80 x 60 x 22` | `8.0 x 6.0 x 2.2` | `84 x 64` min (`97 x 70` bay) | Holds 2x `18650` cells (`64 x 18 x 18 mm` each) |
-| Solar power manager | `45 x 40 x 11` | `4.5 x 4.0 x 1.1` | `49 x 44` min (`97 x 56` bay) | Compact board, leaves room for terminals and plugs |
-| pH meter module (SEN0161) | `42 x 32 x 13` | `4.2 x 3.2 x 1.3` | `46 x 36` min | Plus BNC connector exiting bottom wall |
-| TTL485-V2.0 module | `52 x 22 x 12` | `5.2 x 2.2 x 1.2` | `56 x 26` min | Larger than initial `42 x 16 mm` estimate |
-| DS18B20 adapter module | `24 x 21 x 12` | `2.4 x 2.1 x 1.2` | `28 x 25` min | Mounted on breadboard (`E16` to `E18`) or loose in bay |
-| 0.96" OLED raw module (PCB) | `28 x 28 x 3` | `2.8 x 2.8 x 0.3` | `30 x 30` lid cradle | Mounted on lid underside with 4-pin solder relief |
+| Breadboard (wired + temp + microSD) | `165 x 55 x 51` | `16.5 x 5.5 x 5.1` | `78` inner height (`81` base wall) | Clears `51 mm` wired breadboard + `24 mm` straight lid OLED/button DuPont plugs with `3+ mm` spare |
+| 3-slot 18650 battery holder | `80 x 60 x 22` | `8.0 x 6.0 x 2.2` | `84 x 64` min (`107 x 70` bay) | Holds 2x `18650` cells (`64 x 18 x 18 mm` each) |
+| Solar power manager (Waveshare D) | `45 x 40 x 10.1` | `4.5 x 4.0 x 1.0` | `49 x 44` min (`107 x 51` bay) | Cited datasheet matches user `45 x 40 x 11 mm` |
+| pH meter module (SEN0161) | `42 x 32 x 13` | `4.2 x 3.2 x 1.3` | `46 x 36` min | Plus BNC connector exiting `16.0 mm` bottom port |
+| TTL485-V2.0 module | `52 x 22 x 12` | `5.2 x 2.2 x 1.2` | `56 x 26` min | Placed on right bottom bay above `8.4 mm` NPK port |
+| DS18B20 adapter module | `24 x 21 x 12` | `2.4 x 2.1 x 1.2` | `28 x 25` min | Mounted on breadboard (`E16` to `E18`) |
+| 0.96" OLED raw module (PCB) | `28 x 28 x 3` | `2.8 x 2.8 x 0.3` | `30 x 30` lid cradle | Left lid strip with hinged `OLED SHIELD` sun cover |
 | 0.96" OLED screen glass | `27 x 19 x 2` | `2.7 x 1.9 x 0.2` | `25.5 x 17.5` window | Keeps raw PCB edges hidden behind lid bezel |
-| Button switch (body only) | `13 x 12 x 7` | `1.3 x 1.2 x 0.7` | `13.6 x 12.6` pocket | Pin length `4 mm`, pins at `2` to `4 mm` and `6` to `8 mm` |
+| Button switch (body only) | `13 x 12 x 7` | `1.3 x 1.2 x 0.7` | `13.6 x 12.6` pocket | Stacked vertically on left lid strip (`SCAN` above `VIEW`) |
 | Button switch (complete with cap) | `14 x 14 x 12` | `1.4 x 1.4 x 1.2` | Open above pocket | Cap sits cleanly above the recessed `1.0 mm` pocket floor |
-| Solar panel | `--` (not on hand yet) | `--` | TBD | Measure `L x W x H` and wire exit before printing lid |
-| microSD card module | `--` (not on hand yet) | `--` | Reserve `50 x 28 x 14` | Standard 5V Catalex board is `42 x 24 mm` (`~48 mm` with pins) |
-| microSD card | `--` (not on hand yet) | `--` | `16 x 4.5` side slot | Standard microSD card is `15 x 11 x 1 mm` |
+| Solar panel (20W polysilicon) | `248 x 122 x 3` (+back box) | `24.8 x 12.2 x 0.3` | 4 slide-in C-channel edge rails | Elevated `18.0 mm` above lid for back junction box (`25 mm` front/back overhang) |
+| microSD card module (Catalex 6-pin) | `42 x 24 x 5` (+`5 mm` pins) | `4.2 x 2.4 x 0.5` | Direct-pinned `A56` to `A61` | Cited datasheet spec, `22 mm` card-insertion clearance in open lower bay |
+| microSD card | `15 x 11 x 1` (standard) | `1.5 x 1.1 x 0.1` | Inside bay (`22 mm` card gap) | Accessible when lid is opened (direct-pinned on breadboard) |
 
-## Key Enclosure Updates Required Before Printing
+## Cable and Connector Specs (Measured Wrap + Cited Datasheets)
 
-1. **Raise the breadboard bay height to `38 mm` inside (`41 mm` base wall):** your breadboard with `15 mm` M-to-M DuPont connectors reaches `30+ mm`, which would not fit under the old `19 mm` low left deck. Because the breadboard bay (`38 mm`) is actually taller than the battery bay (`27 mm`), use a clean uniform-height enclosure (`~41 mm` base + `2.5 mm` lid = `43.5 mm` tall) or step the right side lower instead.
-2. **Widen the right bay for the `80 mm` battery holder:** expand the right bay from `79.5 mm` to `84 mm` wide so the `80 x 60 mm` holder drops in cleanly (`+2 mm` per side).
-3. **Expand bottom-right bay for the `52 x 22 mm` TTL485 and `42 x 32 mm` pH board:** keep `56 x 26 mm` and `46 x 36 mm` clear footprints plus a reserved `50 x 28 mm` slot for the upcoming microSD module.
-4. **Resize the lid button pockets to `13.6 x 12.6 mm` (`1.0 mm` floor):** matches your `13 x 12 mm` switch body with `4 mm` pins (`3 mm` protruding underneath) and slotted pin holes covering `2` to `4 mm` and `6` to `8 mm` across the width.
-5. **Resize the lid OLED cradle to `30 x 30 mm` with a `25.5 x 17.5 mm` viewing window:** matches your `28 x 28 x 3 mm` PCB and `27 x 19 mm` glass, keeping the hinged `OLED SHIELD` sun cover on top.
-6. **Remove the ugly external front cable clamps:** keep the exterior 100% flush and smooth, using hidden internal cable-grip posts and floor zip-tie loops inside the bottom wall for 2-meter cable strain relief (reducing screws from 8 down to 4 corner lid screws).
+| Cable / Connector | Source | Spec / Measured Size (`mm`) | Enclosure Port Size (`mm`) | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| pH BNC male plug collar | User wrap (`41 mm` C) + IEC 61169-8 | `13.1` measured (`14.5` max spec) | `16.0` round port | Fits bayonet locking ring cleanly at `x = +41 mm` |
+| NPK probe cable (MLE05243) | User wrap (`23 mm` C, no doc OD) | `7.3` OD (generic `4.5` to `6.0`) | `8.4` round port | Safe clearance over user estimate at `x = +66 mm` |
+| Moisture sensor cable (SEN0308) | User wrap (`20 mm` C) | `6.4` OD (bundled sleeve) | `7.4` round port | Closed round port at `x = -38 mm`, fits bundled leads |
+| DS18B20 probe cable | User wrap (`16 mm` C) + datasheet | `5.1` measured (`4.0` doc spec) | `6.2` round port | Safe clearance over user wrap reading at `x = -62 mm` |
+| Waveshare Power Manager (D) | Waveshare cited datasheet | `45.0 x 40.0 x 10.1` | `49 x 44` min (`107 x 51` bay) | Matches user ruler reading (`45 x 40 x 11 mm`) |
+
+## Final Print-Ready Enclosure Summary (`180 x 198 x 83.5 mm`)
+
+1. **Interior height raised to `78 mm` (`81 mm` base wall + `2.5 mm` lid = `83.5 mm` total):** prevents collisions between your `50` to `51 mm` wired breadboard (temp adapter + microSD + male DuPont loops) and the `24 mm` straight female DuPont plugs + wire bends hanging underneath the lid-mounted OLED and `SCAN` / `VIEW` buttons (`51 + 24 = 75 mm`, leaving `3+ mm` clear everywhere).
+2. **Compact `180 x 198 mm` footprint fits standard `220 x 220 mm` printers:** keeps paid-shop printing affordable while giving `107.6 mm` wide right bays (`80 x 60 mm` battery holder, `45 x 40 mm` Power Manager, `32 x 42 mm` pH board, `22 x 52 mm` TTL485).
+3. **20W solar panel (`248 x 122 x 3 mm`) mounted on 4 bolted C-channel slide-in edge rails:** elevates the panel `18.0 mm` above the lid for the rear junction box and airflow, bolts each rail tightly to the lid with 1 underside `M5.5` PH2 screw + 1 anti-spin square peg, and locks the panel against sliding forward or backward with 2 side `M5.5` PH2 thumb-clamp screws (`TL` and `BR`).
+4. **Open lower divider (`Y < -48 mm`) for direct-pinned `A56` to `A61` microSD module:** breadboard drops straight in as one piece with `22 mm` of open finger clearance right in front of the metal microSD card slot.
+5. **Left lid UI strip (`OLED + OLED SHIELD`, stacked `SCAN` and `VIEW` buttons):** completely clear of the `122 mm` wide 20W solar panel (`15.6 mm` button gap, `2.05 mm` shield-tab clearance).
+6. **Flush exterior with closed round probe ports and hidden internal strain relief:** no fragile `49 mm` tall lid tongues or bulky exterior clamps, with hidden internal S-bend grip posts and floor zip-tie anchors inside the bottom wall.
