@@ -16,7 +16,7 @@ That absorbs ruler error plus paid-shop FDM print shrinkage while keeping every 
 | Lid OLED PCB cradle | `+1.0 mm` per side (`30.0 x 30.0 mm`) | Easy drop-in fit for the rounded-up `28 x 28 mm` blue PCB |
 | Lid-to-base alignment lip | `+0.35 mm` per side | Clean close without binding on a shop FDM printer |
 | Printed `M5.5 x 1.5 mm` corner screws | `+0.35 mm` radial clearance | Smooth hand-tightening in PETG |
-| Printed OLED door hinge pin (`1.70 mm`) | `+0.30 mm` radial (`2.30 mm` bore) | Compensates for horizontal hole sag on FDM printers |
+| Printed OLED hinge bolt (`M4.2 x 1.4 mm`) | `+0.30 mm` radial (`4.60 mm` pass bore) | Phillips head top + threaded lock into bottom knuckle so pin cannot slide out |
 
 ## Measured Hardware Dimensions (`L x W x H` in `mm`)
 
@@ -34,8 +34,8 @@ That absorbs ruler error plus paid-shop FDM print shrinkage while keeping every 
 | Button switch (body only) | `13 x 12 x 7` | `1.3 x 1.2 x 0.7` | `13.6 x 12.6` pocket | Stacked vertically on left lid strip (`SCAN` above `VIEW`) |
 | Button switch (complete with cap) | `14 x 14 x 12` | `1.4 x 1.4 x 1.2` | Open above pocket | Cap sits cleanly above the recessed `1.0 mm` pocket floor |
 | Solar panel (20W polysilicon) | `248 x 122 x 3` (+back box) | `24.8 x 12.2 x 0.3` | 4 slide-in C-channel edge rails | Elevated `18.0 mm` above lid for back junction box (`25 mm` front/back overhang) |
-| microSD card module (Catalex 6-pin) | `42 x 24 x 5` (+`5 mm` pins) | `4.2 x 2.4 x 0.5` | Direct-pinned `A56` to `A61` | Cited datasheet spec, `22 mm` card-insertion clearance in open lower bay |
-| microSD card | `15 x 11 x 1` (standard) | `1.5 x 1.1 x 0.1` | Inside bay (`22 mm` card gap) | Accessible when lid is opened (direct-pinned on breadboard) |
+| microSD card module (Catalex 6-pin) | `42 x 24 x 5` (straight pins) | `4.2 x 2.4 x 0.5` | Standing vertically on `A56` to `A61` | Reaches `~54.5 mm` (`~57 mm` w/ card) inside `78 mm` ceiling (`21 mm` headroom) |
+| microSD card | `15 x 11 x 1` (standard) | `1.5 x 1.1 x 0.1` | Top-insert into standing module | Inserts straight down from top with lid open |
 
 ## Cable and Connector Specs (Measured Wrap + Cited Datasheets)
 
@@ -52,6 +52,7 @@ That absorbs ruler error plus paid-shop FDM print shrinkage while keeping every 
 1. **Interior height raised to `78 mm` (`81 mm` base wall + `2.5 mm` lid = `83.5 mm` total):** prevents collisions between your `50` to `51 mm` wired breadboard (temp adapter + microSD + male DuPont loops) and the `24 mm` straight female DuPont plugs + wire bends hanging underneath the lid-mounted OLED and `SCAN` / `VIEW` buttons (`51 + 24 = 75 mm`, leaving `3+ mm` clear everywhere).
 2. **Compact `180 x 198 mm` footprint fits standard `220 x 220 mm` printers:** keeps paid-shop printing affordable while giving `107.6 mm` wide right bays (`80 x 60 mm` battery holder, `45 x 40 mm` Power Manager, `32 x 42 mm` pH board, `22 x 52 mm` TTL485).
 3. **20W solar panel (`248 x 122 x 3 mm`) mounted on 4 bolted C-channel slide-in edge rails:** elevates the panel `18.0 mm` above the lid for the rear junction box and airflow, bolts each rail tightly to the lid with 1 underside `M5.5` PH2 screw + 1 anti-spin square peg, and locks the panel against sliding forward or backward with 2 side `M5.5` PH2 thumb-clamp screws (`TL` and `BR`).
-4. **Open lower divider (`Y < -48 mm`) for direct-pinned `A56` to `A61` microSD module:** breadboard drops straight in as one piece with `22 mm` of open finger clearance right in front of the metal microSD card slot.
+4. **Vertical straight-pin DS18B20 (`E16` to `E18`) and microSD (`A56` to `A61`):** both modules stand straight vertically inside the breadboard footprint (microSD reaches `~57 mm` with card inside the `78 mm` ceiling, leaving `21 mm` vertical headroom and zero horizontal clash with the right bay).
 5. **Left lid UI strip (`OLED + OLED SHIELD`, stacked `SCAN` and `VIEW` buttons):** completely clear of the `122 mm` wide 20W solar panel (`15.6 mm` button gap, `2.05 mm` shield-tab clearance).
-6. **Flush exterior with closed round probe ports and hidden internal strain relief:** no fragile `49 mm` tall lid tongues or bulky exterior clamps, with hidden internal S-bend grip posts and floor zip-tie anchors inside the bottom wall.
+6. **Flush exterior with hidden internal screw-down cable clamp bars:** two removable PETG clamp bars bolt straight down onto threaded internal floor cradles (`3` PH2 screws for `TEMP + MOIST`, `2` PH2 screws for `NPK`) to physically pinch and lock the 2-meter cable jackets so accidental pulls never reach the breadboard.
+7. **Bolt-on left-wall 4-probe holster + figure-8 cable wrap (`soilsense_enclosure_v2_holster.stl`):** bolts cleanly onto the `-X` wall with 2 PH2 screws (`26 x 156 x 60 mm`, support-free) with upright pockets for the glass pH electrode + cap (`16.5 mm` Ø), DS18B20 steel tip (`8.6 mm` Ø), Moisture blade (`32 x 5.2 mm`), shielded NPK 3-prong guard (`3 x 4.5 mm` Ø), and top/bottom figure-8 cable cleats for wrapping the `2 m` NPK, `1 m` Moisture, and `0.5 m` Temp/pH cables.
