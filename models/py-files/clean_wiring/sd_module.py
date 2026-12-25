@@ -41,7 +41,7 @@ def build_sd_card_board(cx, cy, z_base, col, mats, prefix="SD", header_left=True
     return exits
 
 def _build_sd_card_direct(wire_col, mats):
-    # Mount the 5V SPI microSD PCB directly into holes A56..A61 (CS, SCK, MOSI, MISO, VCC, GND).
+    # Mount the 5V SPI microSD PCB standing vertically on straight pins in A56..A61 (CS..GND).
     pin_rows = (
         (56, "CS"),
         (57, "SCK"),
@@ -55,25 +55,23 @@ def _build_sd_card_direct(wire_col, mats):
     cy = (y_first + y_last) * 0.5
     z_top = spec.BODY_TOP
 
-    # Claim A56..A61 and place 90-degree vertical pins + black header spacer on top of column A.
+    # Claim A56..A61 and place straight vertical pins + black header spacer on top of column A.
     for row_n, pname in pin_rows:
         claim_hole(f"A{row_n}", "Clean_SD_" + pname)
         _, py = hole_xy("A", row_n)
-        add_box(f"Clean_SD_VPin_{pname}", (x_a, py, z_top + 0.0011), (0.0006, 0.0006, 0.0064), mats["metal"], wire_col)
-        add_box(f"Clean_SD_HPin_{pname}", (x_a + 0.0014, py, z_top + 0.0040), (0.0032, 0.0006, 0.0006), mats["metal"], wire_col)
+        add_box(f"Clean_SD_VPin_{pname}", (x_a, py, z_top + 0.0008), (0.0006, 0.0006, 0.0062), mats["metal"], wire_col)
     add_box("Clean_SD_HdrSpacer", (x_a, cy, z_top + 0.0013), (0.0024, 0.0156, 0.0026), mats["dupont"], wire_col)
 
-    # Position the blue PCB extending right from column A, raised 3.4 mm clear of rail jumpers below.
-    bw, bh, bt = 0.036, 0.024, 0.0016
-    z_base = z_top + 0.0034
-    z_pcb_top = z_base + bt
-    cx = x_a + 0.0020 + bw * 0.5
-    add_box("Clean_SD_PCB", (cx, cy, z_base + bt * 0.5), (bw, bh, bt), mats["pcb_blue"], wire_col)
-    add_box("Clean_SD_Cage", (cx + 0.006, cy, z_pcb_top + 0.0014), (0.015, 0.014, 0.0028), mats["metal"], wire_col)
-    add_box("Clean_SD_LVC125", (cx - 0.006, cy + 0.004, z_pcb_top + 0.0008), (0.005, 0.006, 0.0016), mats["ic_black"], wire_col)
-    add_box("Clean_SD_LDO", (cx - 0.006, cy - 0.005, z_pcb_top + 0.0008), (0.004, 0.005, 0.0016), mats["ic_black"], wire_col)
-    add_text_label("Clean_SD_Lbl1", "microSD", (cx + 0.006, cy + 0.0015, z_pcb_top + 0.0030), 0.0020, mats["ic_black"], wire_col)
-    add_text_label("Clean_SD_Lbl2", "SPI (5V)", (cx + 0.006, cy - 0.0028, z_pcb_top + 0.0030), 0.0016, mats["ic_black"], wire_col)
+    # Stand the 42 x 24 x 1.6 mm blue PCB vertically on straight pins (card slot at top).
+    bt, bw, bh = 0.0016, 0.0240, 0.0420
+    z_base = z_top + 0.0028
+    z_mid = z_base + bh * 0.5
+    px = x_a + 0.0004
+    add_box("Clean_SD_PCB", (px, cy, z_mid), (bt, bw, bh), mats["pcb_blue"], wire_col)
+    add_box("Clean_SD_Cage", (px + 0.0022, cy, z_base + bh - 0.0095), (0.0030, 0.0145, 0.0155), mats["metal"], wire_col)
+    add_box("Clean_SD_Card", (px + 0.0020, cy, z_base + bh + 0.0012), (0.0010, 0.0110, 0.0055), mats["probe_body"], wire_col)
+    add_box("Clean_SD_LVC125", (px + 0.0016, cy + 0.004, z_base + 0.014), (0.0016, 0.006, 0.005), mats["ic_black"], wire_col)
+    add_box("Clean_SD_LDO", (px + 0.0016, cy - 0.005, z_base + 0.014), (0.0016, 0.005, 0.004), mats["ic_black"], wire_col)
 
 def wire_sd_card_clean(wire_col, mats):
     # Direct-pin microSD into A56..A61 and route verified bench SPI, 5V, and GND flat jumpers.

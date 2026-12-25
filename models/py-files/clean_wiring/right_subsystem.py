@@ -22,13 +22,13 @@ def _build_ds18b20_clean(wire_col, mats):
     for n, py in (("GND", y_gnd), ("VCC", y_vcc), ("DAT", y_dat)):
         add_box("Clean_TPin_" + n, (x_e, py, z_top - 0.0005), (0.0006, 0.0006, 0.0040), mats["metal"], wire_col)
     add_box("Clean_THdr", (x_e, y_vcc, z_top + 0.0014), (0.0024, 0.0076, 0.0026), mats["dupont"], wire_col)
-    z_pcb = z_top + 0.0085
-    add_box("Clean_TPCB", (x_e + 0.0004, y_vcc, z_pcb), (0.0016, 0.0118, 0.0120), mats["pcb_blue"], wire_col)
-    tx, tz = x_e + 0.0026, z_pcb + 0.0018
-    add_box("Clean_TTerm", (tx, y_vcc, tz), (0.0038, 0.0098, 0.0068), mats["term_green"], wire_col)
+    z_pcb = z_top + 0.0148
+    add_box("Clean_TPCB", (x_e + 0.0004, y_vcc, z_pcb), (0.0016, 0.0210, 0.0240), mats["pcb_blue"], wire_col)
+    tx, tz = x_e + 0.0046, z_pcb + 0.0040
+    add_box("Clean_TTerm", (tx, y_vcc, tz), (0.0076, 0.0138, 0.0096), mats["term_green"], wire_col)
     for n, py in (("GND", y_gnd), ("VCC", y_vcc), ("DAT", y_dat)):
-        add_cylinder("Clean_TScr_" + n, (tx, py, tz + 0.0035), 0.0009, 0.0005, mats["brass"], wire_col)
-    add_text_label("Clean_TLbl", "DS18B20", (tx, y_gnd + 0.0065, tz + 0.0038), 0.0018, mats["silk_white"], wire_col)
+        add_cylinder("Clean_TScr_" + n, (tx, py, tz + 0.0049), 0.0010, 0.0005, mats["brass"], wire_col)
+    add_text_label("Clean_TLbl", "DS18B20", (tx, y_gnd + 0.0090, tz + 0.0054), 0.0018, mats["silk_white"], wire_col)
 
     # Probe leads and ultra-short rail (A16->R-16, A17->R+17) + D4 signal (D18->B35) jumpers.
     probe = _build_ds18b20_probe(wire_col, mats)
