@@ -63,13 +63,13 @@ def setup_enclosure_studio(scene, studio_col):
     cam_d.clip_end = 10.0
     cam_d.display_size = 0.025
     hero = bpy.data.objects.new("Hero_Enclosure_Cam", cam_d)
-    hero.location = (0.245, -0.415, 0.365)
-    _aim(hero, (0.0, -0.042, 0.028))
+    hero.location = (0.295, -0.495, 0.460)
+    _aim(hero, (0.0, -0.030, 0.054))
     studio_col.objects.link(hero)
 
     top_d = bpy.data.cameras.new("Top_Layout_Cam")
     top_d.type = "ORTHO"
-    top_d.ortho_scale = 0.340
+    top_d.ortho_scale = 0.355
     top_d.clip_start = 0.01
     top_d.clip_end = 10.0
     top_d.display_size = 0.025

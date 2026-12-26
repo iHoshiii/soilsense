@@ -3,28 +3,28 @@ import math
 import bpy
 import bmesh
 from . import spec
-from .base_mesh import _apply_bool, _box_mesh
-from .lid_mesh import _cyl_y_mesh, _solar_lock_socket_coords
+from .base_mesh import _apply_bool, _box_mesh, _cyl_mesh
+from .lid_mesh import _cyl_y_mesh, _solar_rail_specs
 
 def create_oled_door(col, mat):
-    # Hinged sun-shield door with pivot directly on the hinge axis for smooth opening in Blender.
+    # Top-hinged flip-up sun-shield visor extending in -X over the landscape OLED window.
     hx, (ox, oy), hz, z_lid = spec.OLED_HINGE_X, spec.OLED_WIN_XY, spec.OLED_HINGE_Z, spec.TOTAL_H
-    door_w = (ox + spec.OLED_WIN_WH[0] * 0.5 + 0.0038) - (hx + 0.0014)
+    door_w = (hx - 0.0022) - (ox - spec.OLED_WIN_WH[0] * 0.5 - 0.0038)
     door_h = spec.OLED_WIN_WH[1] + 0.0046
-    leaf_x = 0.0014 + door_w * 0.5
+    leaf_x = -0.0022 - door_w * 0.5
     leaf_z = (z_lid + 0.0011) - hz
 
     door = _box_mesh("Enclosure_OLED_Door", (leaf_x, 0.0, leaf_z), (door_w, door_h, 0.0020))
     col.objects.link(door)
 
-    # Center interlocking hinge knuckle (0.45 mm side gap, 2.30 mm bore for 1.70 mm pin).
-    _apply_bool(door, _cyl_y_mesh("_DoorKnuckle", (0.0, 0.0, 0.0), 0.0024, 0.0101), "UNION", col)
-    _apply_bool(door, _box_mesh("_DoorArm", (0.0020, 0.0, leaf_z), (0.0046, 0.0097, 0.0020)), "UNION", col)
-    _apply_bool(door, _cyl_y_mesh("_DoorBore", (0.0, 0.0, 0.0), 0.00115, 0.015), "DIFFERENCE", col)
+    # Center interlocking hinge knuckle (0.5 mm side gap, 4.60 mm bore clears 4.00 mm threaded tip by 0.30 mm/side).
+    _apply_bool(door, _cyl_y_mesh("_DoorKnuckle", (0.0, 0.0, 0.0), 0.00345, 0.0102), "UNION", col)
+    _apply_bool(door, _box_mesh("_DoorArm", (-0.0024, 0.0, leaf_z + 0.0006), (0.0056, 0.0098, 0.0032)), "UNION", col)
+    _apply_bool(door, _cyl_y_mesh("_DoorBore", (0.0, 0.0, 0.0), 0.00230, 0.015), "DIFFERENCE", col)
 
-    rx = 0.0014 + door_w
-    _apply_bool(door, _box_mesh("_DoorTab", (rx + 0.0016, 0.0, leaf_z + 0.0008), (0.0042, 0.0095, 0.0026)), "UNION", col)
-    _apply_bool(door, _box_mesh("_DoorSnapNub", (ox + spec.OLED_WIN_WH[0] * 0.5 + 0.0024 - hx, 0.0, leaf_z - 0.0012), (0.0011, 0.0062, 0.0010)), "UNION", col)
+    lx = -0.0022 - door_w
+    _apply_bool(door, _box_mesh("_DoorTab", (lx - 0.0016, 0.0, leaf_z + 0.0008), (0.0042, 0.0095, 0.0026)), "UNION", col)
+    _apply_bool(door, _box_mesh("_DoorSnapNub", (ox - spec.OLED_WIN_WH[0] * 0.5 - 0.0024 - hx, 0.0, leaf_z - 0.0012), (0.0011, 0.0062, 0.0010)), "UNION", col)
 
     door.location = (hx, oy, hz)
     door.data.materials.clear()
@@ -32,75 +32,103 @@ def create_oled_door(col, mat):
     return door
 
 def create_solar_corner_locks(col, mat):
-    # Four detachable L-shaped corner latches plugging into the lid sockets (0.35 mm/side fit).
-    sx, sy = spec.SOLAR_LID_XY
-    hw, hh = spec.SOLAR_LID_WH[0] * 0.5, spec.SOLAR_LID_WH[1] * 0.5
-    z_lid, panel_h, lip_t, leg_len, wall_t, overhang = spec.TOTAL_H, spec.SOLAR_THICK + 0.0010, 0.0020, 0.0135, 0.0046, 0.0036
-    locks = []
-    for tag, lx, ly in _solar_lock_socket_coords():
-        ix, iy = (1.0 if lx < sx else -1.0), (1.0 if ly < sy else -1.0)
-        cx, cy = sx - ix * hw, sy - iy * hh
-        total_h = panel_h + lip_t
-        zc, zt = z_lid + total_h * 0.5, z_lid + panel_h + lip_t * 0.5
-        wall_x = _box_mesh(f"Solar_Lock_{tag}", (cx - ix * (wall_t * 0.5), cy + iy * (leg_len * 0.5 - wall_t * 0.5), zc), (wall_t, leg_len + wall_t, total_h))
-        col.objects.link(wall_x)
-        _apply_bool(wall_x, _box_mesh(f"_LockWY_{tag}", (cx + ix * (leg_len * 0.5 - wall_t * 0.5), cy - iy * (wall_t * 0.5), zc), (leg_len + wall_t, wall_t, total_h)), "UNION", col)
-        _apply_bool(wall_x, _box_mesh(f"_LockLipX_{tag}", (cx + ix * (overhang * 0.5 - wall_t * 0.5), cy + iy * (leg_len * 0.5 - wall_t * 0.5), zt), (overhang + wall_t, leg_len + wall_t, lip_t)), "UNION", col)
-        _apply_bool(wall_x, _box_mesh(f"_LockLipY_{tag}", (cx + ix * (leg_len * 0.5 - wall_t * 0.5), cy + iy * (overhang * 0.5 - wall_t * 0.5), zt), (leg_len + wall_t, overhang + wall_t, lip_t)), "UNION", col)
-        _apply_bool(wall_x, _box_mesh(f"_LockPeg_{tag}", (lx, ly, z_lid - 0.0012), (0.0038, 0.0038, 0.0032)), "UNION", col)
-        wall_x.data.materials.clear()
-        wall_x.data.materials.append(mat)
-        locks.append(wall_x)
-    return locks
+    # Four bolted C-channel rails (18 mm gap) with underside M5.5 threads + anti-spin pegs + 2 side panel clamps.
+    from .screws_mesh import cut_threaded_hole_axis
+    z_lid = spec.TOTAL_H
+    elev, slot_h, lip_t, wall_t, shelf_w, lip_w = spec.SOLAR_ELEV, spec.SOLAR_THICK + 0.0010, 0.0030, 0.0045, 0.0121, 0.0055
+    rail_len, total_h, dy = spec.SOLAR_RAIL_LEN, elev + slot_h + lip_t, spec.SOLAR_RAIL_PEG_DY
+    z_clamp = z_lid + elev + 0.0017
+    clamp_y = {"TR": 0.0540, "BR": -0.0540}
+    rails = []
+    for tag, ix, wx, px, cy in _solar_rail_specs():
+        rail = _box_mesh(f"Solar_Rail_{tag}", (wx, cy, z_lid + total_h * 0.5), (wall_t, rail_len, total_h))
+        col.objects.link(rail)
+        inner_x = wx + ix * (wall_t * 0.5)
+        shelf_cx = inner_x + ix * (shelf_w * 0.5 - 0.0004)
+        _apply_bool(rail, _box_mesh(f"_RailShelf_{tag}", (shelf_cx, cy, z_lid + elev * 0.5), (shelf_w + 0.0008, rail_len, elev)), "UNION", col)
+        lip_cx = inner_x + ix * (lip_w * 0.5 - 0.0004)
+        _apply_bool(rail, _box_mesh(f"_RailLip_{tag}", (lip_cx, cy, z_lid + elev + slot_h + lip_t * 0.5), (lip_w + 0.0008, rail_len, lip_t)), "UNION", col)
+        _apply_bool(rail, _box_mesh(f"_RailPeg_{tag}", (px, cy + dy, z_lid - 0.0012), (0.0038, 0.0038, 0.0032)), "UNION", col)
+        cut_threaded_hole_axis(rail, col, f"_RailThr_{tag}", (px, cy - dy, z_lid - 0.0017), (px, cy - dy, z_lid + 0.0125))
+        if tag in clamp_y:
+            cly = clamp_y[tag]
+            boss_cx = wx - ix * (wall_t * 0.5 + 0.0020)
+            _apply_bool(rail, _box_mesh(f"_ClampBoss_{tag}", (boss_cx, cly, z_clamp), (0.0048, 0.0108, 0.0108)), "UNION", col)
+            x_out = wx - ix * (wall_t * 0.5 + 0.0055)
+            x_in = inner_x + ix * 0.0015
+            cut_threaded_hole_axis(rail, col, f"_ClampThr_{tag}", (x_out, cly, z_clamp), (x_in, cly, z_clamp))
+        rail.data.materials.clear()
+        rail.data.materials.append(mat)
+        rails.append(rail)
+    return rails
 
 def add_lid_labels(col, lid, door, accent_mat, light_mat):
-    # Embossed crisp identification labels on the flat sleek lid and horizontal OLED shield door.
+    # Embossed landscape labels oriented for holding the front control strip horizontally.
     z_top = spec.TOTAL_H + 0.0002
+    rot_h = -math.pi * 0.5
     specs = (
-        ("Title", "SOILSENSE", (-0.050, 0.084, z_top), 0.0052, lid, accent_mat),
-        ("Scan", "SCAN", (spec.SCAN_BTN_XY[0], spec.SCAN_BTN_XY[1] - 0.0110, z_top), 0.0026, lid, accent_mat),
-        ("View", "VIEW", (spec.VIEW_BTN_XY[0], spec.VIEW_BTN_XY[1] - 0.0110, z_top), 0.0026, lid, accent_mat),
-        ("Temp", "TEMP", (-0.060, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("Moist", "MOIST", (-0.034, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("NPK", "NPK", (-0.002, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("PH", "pH BNC", (0.029, -0.091, z_top), 0.0024, lid, accent_mat),
-        ("Door", "OLED SHIELD", (0.016, 0.0, 0.0009), 0.0023, door, light_mat),
+        ("Title", "SOILSENSE", (-0.052, -0.036, z_top), 0.0046, lid, accent_mat, rot_h),
+        ("Scan", "SCAN", (spec.SCAN_BTN_XY[0] - 0.0125, spec.SCAN_BTN_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
+        ("View", "VIEW", (spec.VIEW_BTN_XY[0] - 0.0125, spec.VIEW_BTN_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
+        ("Temp", "TEMP", (-0.062, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
+        ("Moist", "MOIST", (-0.038, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
+        ("PH", "pH BNC", (0.030, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
+        ("NPK", "NPK", (0.063, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
+        ("Door", "OLED SHIELD", (-0.015, 0.0, -0.0014), 0.0024, door, light_mat, rot_h),
     )
-    for tag, text, loc, size, parent, lmat in specs:
+    for tag, text, loc, size, parent, lmat, rz in specs:
         fc = bpy.data.curves.new("Lbl_" + tag, type="FONT")
         fc.body, fc.size, fc.extrude = text, size, 0.00025
         fc.align_x, fc.align_y = "CENTER", "CENTER"
         obj = bpy.data.objects.new("LidLbl_" + tag, fc)
         obj.location = loc
+        obj.rotation_euler = (0.0, 0.0, rz)
         obj.data.materials.append(lmat)
         col.objects.link(obj)
         obj.parent = parent
 
 def create_hinge_pin(col, mat, name="OLED_Hinge_Pin"):
-    # Printable 1.70 mm D-flat hinge pin with 3.4 mm stop cap (0.30 mm radial clearance in 2.30 mm bore).
-    segs, r_pin, r_cap, z_flat, pin_len, cap_len = 20, 0.00085, 0.00170, -0.00068, 0.0198, 0.0016
-    def _d_ring(yv, rv):
-        return [(rv * math.cos(2 * math.pi * i / segs), yv, max(z_flat, rv * math.sin(2 * math.pi * i / segs))) for i in range(segs)]
-    y0, y1 = -pin_len * 0.5, pin_len * 0.5
-    rings = [_d_ring(y0, r_pin), _d_ring(y1 - 0.0001, r_pin), _d_ring(y1, r_cap), _d_ring(y1 + cap_len, r_cap)]
-    bm = bmesh.new()
-    va, vb = bm.verts.new((0.0, y0, 0.0)), bm.verts.new((0.0, y1 + cap_len, 0.0))
-    rv = [[bm.verts.new(p) for p in ring] for ring in rings]
-    for i in range(segs):
-        j = (i + 1) % segs
-        bm.faces.new((va, rv[0][i], rv[0][j]))
-        bm.faces.new((vb, rv[-1][j], rv[-1][i]))
-    for r in range(len(rv) - 1):
-        for i in range(segs):
-            j = (i + 1) % segs
-            bm.faces.new((rv[r][i], rv[r + 1][j], rv[r][j]))
-            bm.faces.new((rv[r][i], rv[r + 1][i], rv[r + 1][j]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    mesh = bpy.data.meshes.new(name + "_Mesh")
-    bm.to_mesh(mesh)
-    bm.free()
-    pin = bpy.data.objects.new(name, mesh)
-    pin.location = (spec.OLED_HINGE_X, spec.OLED_WIN_XY[1], spec.OLED_HINGE_Z)
-    pin.data.materials.append(mat)
+    # Locking M4.2x1.4 hinge screw: Phillips pan head (top) + smooth 3.6 mm pivot + threaded tip (locks bottom knuckle).
+    from .screws_mesh import _mesh_from_rings, _phillips_cutter, _thread_profile
+    segs, head_r, head_h, smooth_l, thr_l = 24, 0.0033, 0.0028, 0.0148, 0.0056
+    r_piv, r_min, r_maj, pitch = 0.00180, 0.00145, 0.00200, 0.0014
+    total_s = smooth_l + thr_l
+    rings = max(14, int(round(thr_l / 0.00022)))
+    coords = []
+    for iz in range(rings + 1):
+        z = -total_s + thr_l * (iz / rings)
+        taper = min(1.0, max(0.0, (z + total_s) / 0.0008), max(0.0, (-smooth_l - z) / 0.0008))
+        row = []
+        for it in range(segs):
+            th = 0.137 + 2.0 * math.pi * (it / segs)
+            phase = ((z / pitch) - (th / (2.0 * math.pi))) % 1.0
+            r = r_min + (r_maj - r_min) * _thread_profile(phase) * taper
+            row.append((r * math.cos(th), r * math.sin(th), z))
+        coords.append(row)
+    for z_v, r_v in ((-smooth_l + 0.00015, r_piv), (0.0, r_piv), (0.00015, head_r), (head_h * 0.72, head_r), (head_h, head_r * 0.88)):
+        coords.append([(r_v * math.cos(0.137 + 2.0 * math.pi * (it / segs)), r_v * math.sin(0.137 + 2.0 * math.pi * (it / segs)), z_v) for it in range(segs)])
+    pin = _mesh_from_rings(name, 0.0, 0.0, -total_s, head_h, coords)
     col.objects.link(pin)
+    _apply_bool(pin, _phillips_cutter("_PH1_" + name, head_h, r_top=0.0022, depth=0.0019), "DIFFERENCE", col)
+    pin.rotation_euler = (-math.pi * 0.5, 0.0, 0.0)
+    pin.location = (spec.OLED_HINGE_X, spec.OLED_WIN_XY[1] + 0.0100, spec.OLED_HINGE_Z)
+    pin.data.materials.clear()
+    pin.data.materials.append(mat)
     return pin
+
+def create_oled_back_clamp(col, mat):
+    # Bolt-on horizontal underside clamp bridge (4.5 mm gap + edge ribs clear back SMDs and all 4 header pins).
+    px, py = spec.OLED_PCB_XY
+    cx = px - 0.0020
+    z_boss_bot = spec.BASE_H - 0.0066
+    bar_t = 0.0026
+    clamp = _box_mesh("OLED_Back_Clamp", (cx, py, z_boss_bot - bar_t * 0.5), (0.0200, 0.0530, bar_t))
+    col.objects.link(clamp)
+    # Two narrow 3.2 mm edge pressure ribs (2.1 mm tall -> 4.5 mm safe OLED cavity, center SMD zone open).
+    for tag, dy in (("R", -0.0115), ("L", 0.0115)):
+        _apply_bool(clamp, _box_mesh("_OLEDClampRib_" + tag, (cx, py + dy, z_boss_bot + 0.00105), (0.0180, 0.0032, 0.0023)), "UNION", col)
+    for tag, by in (("R", py - 0.0215), ("L", py + 0.0215)):
+        _apply_bool(clamp, _cyl_mesh("_OLEDClampHole_" + tag, (cx, by, z_boss_bot - bar_t * 0.5), spec.LID_HOLE_R, 0.0080, 28), "DIFFERENCE", col)
+    clamp.data.materials.clear()
+    clamp.data.materials.append(mat)
+    return clamp

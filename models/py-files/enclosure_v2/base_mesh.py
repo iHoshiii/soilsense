@@ -58,10 +58,13 @@ def create_base_tray(col, mat):
     cav = _box_mesh("_Cavity", (0.0, 0.0, spec.FLOOR + spec.INNER_H * 0.5 + 0.002), (spec.INNER_W, spec.INNER_L, spec.INNER_H + 0.004))
     _apply_bool(base, cav, "DIFFERENCE", col)
 
-    # Internal dividers separating left breadboard bay (64 mm) and 3 spacious right bays (97.6 mm wide).
+    # Internal dividers separating left breadboard bay (64 mm) and right bays; open below Y=-48 mm for direct-pinned microSD.
     div_h = 0.025
     div_z = spec.FLOOR + div_h * 0.5 - 0.0005
-    _apply_bool(base, _box_mesh("_DivV", (spec.DIV_X, 0.0, div_z), (spec.DIV, spec.INNER_L + 0.001, div_h + 0.001)), "UNION", col)
+    div_v_top = spec.INNER_L * 0.5 + 0.0005
+    div_v_len = div_v_top - spec.DIV_V_MIN_Y
+    div_v_cy = (div_v_top + spec.DIV_V_MIN_Y) * 0.5
+    _apply_bool(base, _box_mesh("_DivV", (spec.DIV_X, div_v_cy, div_z), (spec.DIV, div_v_len, div_h + 0.001)), "UNION", col)
     rw = hw - spec.WALL - (spec.DIV_X + spec.DIV * 0.5)
     rx = spec.DIV_X + spec.DIV * 0.5 + rw * 0.5
     for tag, dy in (("Top", spec.DIV_Y_TOP), ("Bot", spec.DIV_Y_BOT)):
@@ -78,38 +81,34 @@ def create_base_tray(col, mat):
     pass_cuts = (
         ("_Pass_BatPM", (0.034, spec.DIV_Y_TOP, spec.FLOOR + 0.019), (0.018, 0.008, 0.016)),
         ("_Pass_PMBB", (spec.DIV_X, -0.006, spec.FLOOR + 0.019), (0.008, 0.024, 0.016)),
-        ("_Pass_PHBB", (spec.DIV_X, -0.064, spec.FLOOR + 0.019), (0.008, 0.026, 0.016)),
         ("_Pass_PMBot", (0.020, spec.DIV_Y_BOT, spec.FLOOR + 0.019), (0.018, 0.008, 0.016)),
     )
     for cname, cloc, cdims in pass_cuts:
         _apply_bool(base, _box_mesh(cname, cloc, cdims), "DIFFERENCE", col)
 
-    # Smooth flush bottom probe wall (-Y) snug U-slots with rounded cradles (sealed from above by lid).
+    # Smooth flush bottom probe wall (-Y) closed round ports (stronger wall, no fragile tall lid tongues).
     for sname, sx, sw, zc, hh, is_round in spec.PROBE_SLOTS:
-        z_rect_bot = zc if is_round else (zc - hh)
-        sh = (spec.BASE_H + 0.003) - z_rect_bot
-        _apply_bool(base, _box_mesh("_Slot_" + sname, (sx, -hl, z_rect_bot + sh * 0.5), (sw, spec.WALL * 3.0, sh)), "DIFFERENCE", col)
-        if is_round:
-            bm = bmesh.new()
-            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=28, radius1=hh, radius2=hh, depth=spec.WALL * 3.0)
-            for v in bm.verts:
-                x, y, z = v.co.x, v.co.y, v.co.z
-                v.co.x, v.co.y, v.co.z = x + sx, z - hl, -y + zc
-            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-            mesh = bpy.data.meshes.new("_SlotArc_" + sname)
-            bm.to_mesh(mesh)
-            bm.free()
-            _apply_bool(base, bpy.data.objects.new("_SlotArc_" + sname, mesh), "DIFFERENCE", col)
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=28, radius1=hh, radius2=hh, depth=spec.WALL * 3.0)
+        for v in bm.verts:
+            x, y, z = v.co.x, v.co.y, v.co.z
+            v.co.x, v.co.y, v.co.z = x + sx, z - hl, -y + zc
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = bpy.data.meshes.new("_Port_" + sname)
+        bm.to_mesh(mesh)
+        bm.free()
+        _apply_bool(base, bpy.data.objects.new("_Port_" + sname, mesh), "DIFFERENCE", col)
 
-    # Right power wall (+X): USB-C, external microSD slot, and 4 cooling vents.
+    # Right power wall (+X): USB-C and 4 upper cooling vents (microSD stays inside on breadboard A56-A61).
     _apply_bool(base, _box_mesh("_Slot_USBC", (hw, spec.USBC_Y, spec.FLOOR + 0.011), (spec.WALL * 3.0, 0.013, 0.009)), "DIFFERENCE", col)
-    _apply_bool(base, _box_mesh("_Slot_SDCard", (hw, spec.SD_SLOT_Y, spec.FLOOR + 0.0095), (spec.WALL * 3.0, 0.016, 0.0045)), "DIFFERENCE", col)
     for idx, vy in enumerate(spec.VENT_YS):
-        _apply_bool(base, _box_mesh(f"_Vent_{idx}", (hw, vy, spec.FLOOR + 0.023), (spec.WALL * 3.0, 0.0028, 0.018)), "DIFFERENCE", col)
+        _apply_bool(base, _box_mesh(f"_Vent_{idx}", (hw, vy, spec.FLOOR + 0.044), (spec.WALL * 3.0, 0.0028, 0.030)), "DIFFERENCE", col)
 
-    # Hidden internal strain-relief grip pegs + floor zip-tie loops (zero ugly exterior clamps).
+    # Hidden internal screw-down cable clamps + integrated one-piece left-wall probe holster (support-free).
     from .strain_relief import add_internal_strain_relief
+    from .holster_mesh import add_integrated_probe_holster
     add_internal_strain_relief(base, col)
+    add_integrated_probe_holster(base, col)
     base.data.materials.clear()
     base.data.materials.append(mat)
     return base

@@ -10,12 +10,13 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 from breadboard_840.wire_utils import build_wire_materials
-from enclosure_v2.accessories_mesh import add_lid_labels, create_hinge_pin, create_oled_door, create_solar_corner_locks
+from enclosure_v2.accessories_mesh import add_lid_labels, create_hinge_pin, create_oled_back_clamp, create_oled_door, create_solar_corner_locks
 from enclosure_v2.base_mesh import create_base_tray
 from enclosure_v2.fit_check import add_lid_mounted_ui, populate_hardware_fit_check
 from enclosure_v2.lid_mesh import create_lid
 from enclosure_v2.screws_mesh import create_printable_screws, export_accessories_flat
 from enclosure_v2.solar_and_wires import add_enclosure_wires_and_probes
+from enclosure_v2.strain_relief import create_cable_clamp_screws, create_internal_cable_clamps
 from enclosure_v2.studio import build_enclosure_materials, setup_enclosure_studio
 
 def _clear_scene():
@@ -39,16 +40,13 @@ def _export_stl(objs, path):
     bpy.context.view_layer.update()
 
 def _export_screws_upright(screws, pin, path):
-    # Export 4 corner screws head-down (Z=0) + 2 hinge pins (1 main + 1 spare) lying flat on Z=0.
+    # Export all 17 PH2 screws + 2 locking hinge bolts (main + spare) head-down on Z=0 (support-free).
     saved = [(o, o.location.copy(), o.rotation_euler.copy()) for o in (*screws, pin)]
     for idx, o in enumerate(screws):
-        o.rotation_euler = (math.pi, 0.0, 0.0)
-        o.location = (idx * 0.014, 0.0, 0.0030)
-    pin.rotation_euler = (0.0, 0.0, math.pi * 0.5)
-    pin.location = (0.018, 0.014, 0.00068)
+        o.rotation_euler, o.location = (math.pi, 0.0, 0.0), ((idx % 5) * 0.014, (idx // 5) * 0.014, 0.0036)
+    pin.rotation_euler, pin.location = (math.pi, 0.0, 0.0), (0.028, 0.042, 0.0028)
     spare = pin.copy()
-    spare.data = pin.data.copy()
-    spare.location = (0.018, 0.021, 0.00068)
+    spare.data, spare.location = pin.data.copy(), (0.042, 0.042, 0.0028)
     bpy.context.scene.collection.objects.link(spare)
     _export_stl([*screws, pin, spare], path)
     smesh = spare.data
@@ -92,8 +90,11 @@ def main():
     emats = build_enclosure_materials()
     wmats = build_wire_materials()
     base = create_base_tray(base_col, emats["base"])
+    clamp_bars = create_internal_cable_clamps(base_col, emats["latch"])
+    clamp_screws = create_cable_clamp_screws(base_col, emats["accent"])
     lid = create_lid(lid_col, emats["lid"])
     door = create_oled_door(lid_col, emats["latch"])
+    oled_clamp = create_oled_back_clamp(lid_col, emats["latch"])
     locks = create_solar_corner_locks(lid_col, emats["latch"])
     lid_screws = create_printable_screws(lid_col, emats["accent"])
     hinge_pin = create_hinge_pin(lid_col, emats["accent"])
@@ -105,18 +106,14 @@ def main():
     models_dir = os.path.dirname(SCRIPT_DIR)
     print_dir = os.path.join(models_dir, "print-files")
     os.makedirs(print_dir, exist_ok=True)
-    base_stl = os.path.join(print_dir, "soilsense_enclosure_v2_base.stl")
-    lid_stl = os.path.join(print_dir, "soilsense_enclosure_v2_lid.stl")
-    acc_stl = os.path.join(print_dir, "soilsense_enclosure_v2_locks_and_door.stl")
-    scr_stl = os.path.join(print_dir, "soilsense_enclosure_v2_screws.stl")
-    _export_stl(base, base_stl)
-    lid_min_z = min((lid.matrix_world @ Vector(b)).z for b in lid.bound_box)
-    lid.location.z = -lid_min_z
-    _export_stl(lid, lid_stl)
+    stl = lambda n: os.path.join(print_dir, "soilsense_enclosure_v2_" + n + ".stl")
+    _export_stl(base, stl("base"))
+    lid.location.z = -min((lid.matrix_world @ Vector(b)).z for b in lid.bound_box)
+    _export_stl(lid, stl("lid"))
     lid.location.z = 0.0
-    export_accessories_flat(door, locks, acc_stl, _export_stl)
-    _export_screws_upright(lid_screws, hinge_pin, scr_stl)
-    for child in (door, hinge_pin, *locks, *lid_screws):
+    export_accessories_flat(door, locks, clamp_bars, oled_clamp, stl("locks_and_door"), _export_stl)
+    _export_screws_upright([*lid_screws, *clamp_screws], hinge_pin, stl("screws"))
+    for child in (door, oled_clamp, hinge_pin, *locks, *lid_screws):
         child.parent = lid
 
     hero_cam, top_cam = setup_enclosure_studio(scene, studio_col)
@@ -125,7 +122,7 @@ def main():
     bpy.ops.render.render(write_still=True)
 
     lid.location.z = 0.060
-    door.rotation_euler.y = -math.radians(118.0)
+    door.rotation_euler.y = math.radians(100.0)
     locks[3].location.z = 0.012
     scene.render.filepath = os.path.join(models_dir, "images", "soilsense_enclosure_v2_assembly.png")
     bpy.ops.render.render(write_still=True)
@@ -151,7 +148,7 @@ def main():
     _configure_viewports(hero_cam)
     blend_path = os.path.join(models_dir, "blend-files", "soilsense_enclosure_v2.blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)
-    print(f"SAVED: {blend_path} | STLs: base={os.path.getsize(base_stl)}B lid={os.path.getsize(lid_stl)}B acc={os.path.getsize(acc_stl)}B scr={os.path.getsize(scr_stl)}B")
+    print(f"SAVED: {blend_path} | 4 STLs exported to {print_dir}")
 
 if __name__ == "__main__":
     main()
