@@ -1,22 +1,16 @@
-# Integrated one-piece left-wall 4-probe holster + figure-8 cable wrap (measured probe tips, Z=0 support-free).
+# Integrated one-piece left-wall 4-probe holster (measured probe tips, Z=0 support-free).
 from . import spec
 from .base_mesh import _apply_bool, _box_mesh, _cyl_mesh
 
 def add_integrated_probe_holster(base, col):
-    # Fuse the 4-probe holster block (64 mm deep pockets) and 2 cable cleats onto the -X wall from Z=0.
+    # Fuse the clean 4-probe holster block (64 mm deep pockets) onto the -X wall from Z=0.
     x_out = -spec.OUTER_W * 0.5
     body_w = 0.0250
     body_l = 0.1140
     body_h = 0.0680
-    cleat_h = 0.0360
 
     # Central vertical probe holster block (x = -115.0 to -89.2 mm, y = -57 to +57 mm, z = 0 to 68 mm).
     _apply_bool(base, _box_mesh("_HolsterBlock", (x_out - body_w * 0.5 + 0.0004, 0.0, body_h * 0.5), (body_w + 0.0008, body_l, body_h)), "UNION", col)
-
-    # Top and bottom figure-8 cable-wrap cleats resting flat on Z=0 (100% support-free, zero overhangs).
-    for tag, sgn in (("Top", 1.0), ("Bot", -1.0)):
-        _apply_bool(base, _box_mesh("_CleatNeck_" + tag, (x_out - 0.0105, sgn * 0.0700, cleat_h * 0.5), (0.0220, 0.0100, cleat_h)), "UNION", col)
-        _apply_bool(base, _box_mesh("_CleatLip_" + tag, (x_out - 0.0225, sgn * 0.0760, cleat_h * 0.5), (0.0050, 0.0220, cleat_h)), "UNION", col)
 
     # Cut 4 measured vertical top-loading probe pockets (4.0 mm solid floor -> 64.0 mm deep).
     xc = x_out - body_w * 0.5
