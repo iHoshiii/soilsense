@@ -40,7 +40,7 @@ Check that OLED and RTC I2C pull-ups go to **3.3 V**. The OLED address in the fi
 Connect each ESP32 input at the dot shown below. Keep a **100 nF ceramic capacitor** from each input to GND, close to the ESP32 if possible. [ESP32 ADC guidance](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html#adc) · [DFRobot SEN0161](https://wiki.dfrobot.com/sen0161) · [DFRobot SEN0308](https://wiki.dfrobot.com/sen0308)
 
 ```text
-pH board A ---- 12 kΩ ----●---- 10 kΩ ---- GND
+pH board A ---- 11 kΩ ----●---- 10 kΩ ---- GND
                           ├--------------- GPIO34
                           └---- 100 nF --- GND
 
@@ -50,10 +50,10 @@ Moisture OUT -------------●--------------- GPIO35
 
 | Channel | Row-by-row placement on the breadboard |
 | --- | --- |
-| pH | Put `A` at **L15**. Put **12 kΩ** from **L15** to **L18**, then **10 kΩ** from **L18** to GND. GPIO34 and the capacitor's first leg also go to **L18**. If you only have kit values, build the 12 kΩ leg with 10 kΩ from L15 to L16, 1 kΩ from L16 to L17, and 1 kΩ from L17 to L18. |
+| pH | Put `A` at **L15**. Put **10 kΩ + 1 kΩ in series** from **L15** to **L18**, then **10 kΩ** from **L18** to GND. GPIO34 and the capacitor's first leg also go to **L18**. |
 | Moisture | Put yellow and the capacitor's first leg at **R15**. Add GPIO35 to **R15** after the voltage check. |
 
-Put each capacitor's other leg on GND. Before attaching either GPIO, measure its signal point with the black meter lead at GND. With the pH divider above, a **5.0 V** pH output would give about **2.27 V** at the GPIO34 point. For direct moisture wiring, check that the dry and wet reference readings are within about **0.15 to 2.45 V**. Use the optional two-resistor moisture divider if the signal is above **2.45 V** within the sensor's **2.9 V** rating. Investigate any voltage outside the expected range. Switch off before attaching the GPIOs and calibrate with the final wiring in place. [Moisture voltage check and optional divider](SOLAR_TO_READING_GUIDE.md#dfrobot-sen0308-moisture-sensor)
+Put each capacitor's other leg on GND. Before attaching either GPIO, measure its signal point with the black meter lead at GND. With the pH divider above, a **5.0 V** pH output would give about **2.38 V** at the GPIO34 point. For direct moisture wiring, check that the dry and wet reference readings are within about **0.15 to 2.45 V**. Use the optional two-resistor moisture divider if the signal is above **2.45 V** within the sensor's **2.9 V** rating. Investigate any voltage outside the expected range. Switch off before attaching the GPIOs and calibrate with the final wiring in place. [Moisture voltage check and optional divider](SOLAR_TO_READING_GUIDE.md#dfrobot-sen0308-moisture-sensor)
 
 ## 3. Wire it without a breadboard
 
@@ -66,7 +66,7 @@ Put each capacitor's other leg on GND. Before attaching either GPIO, measure its
    | --- | --- |
    | Card `CLK/SCK`, `SO/MISO`, `SI/MOSI`, `CS` | GPIO18, GPIO19, GPIO23, GPIO13 respectively |
    | DS18B20 adapter `DAT` | **D4** (GPIO4). Adapter `VCC → 3V3` and `GND → GND`. Add **4.7 kΩ** from GPIO4 to 3.3 V only if the adapter has no pull-up. [Probe colors and adapter checks](SOLAR_TO_READING_GUIDE.md#ds18b20-probe-and-terminal-adapter) |
-   | pH `A` | Through the 12 kΩ/10 kΩ divider to GPIO34 |
+   | pH `A` | Through the 11 kΩ/10 kΩ divider to GPIO34 |
    | Moisture `Signal` | Yellow directly to GPIO35 after the voltage check above. Use the optional divider if the measured signal needs it. |
    | Scan, View | GPIO32 to GND through Scan. GPIO33 to GND through View. |
 3. Solder or fasten each divider and capacitor close to the ESP32. Insulate the ADC junctions and exposed resistor legs. Keep probe signal wires away from the modem's power leads and antenna. Attach the cables to the case so a pull on a probe does not pull on the contacts.

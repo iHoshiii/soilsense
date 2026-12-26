@@ -4,3 +4,5 @@
 void beginNpk();
 void readNpk(SensorReading& reading);
 const char* npkState();
+String npkLastHex();
+String scanNpkProbe();

@@ -76,6 +76,13 @@ Enter one command at a time and press **Enter**. The lines below are for the ESP
 
 | Command | What it does |
 | --- | --- |
+| `moisture` | Streams real-time calibrated Moisture `%` (with raw `mV`) every 500 ms until you type `q` or `stop`. |
+| `ph` | Streams real-time calibrated `pH` (with raw `mV`) every 500 ms until you type `q` or `stop`. |
+| `npk` | Streams real-time `N`, `P`, `K` (`mg/kg`) every 1 s (or raw hex/status on error) until you type `q` or `stop`. |
+| `npk-scan` | Scans `9600`, `4800`, and `2400` baud across registers `0x001E` and `0x0003` (`len=1`) and prints raw replies. |
+| `temp` | Streams real-time DS18B20 temperature (`°C`) every 1 s until you type `q` or `stop`. |
+| `all` | Streams all enabled sensors live every 1 s until you type `q` or `stop`. |
+| `q` or `stop` | Stops any active live sensor stream. |
 | `help` | Lists the commands the ESP32 accepts. |
 | `status` | Shows whether the clock and microSD are ready, along with the saved pH offset. |
 | `wifi-status` | Shows whether the ESP32 is connected to Wi-Fi. |
