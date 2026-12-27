@@ -122,7 +122,7 @@ def create_printable_screws(col, mat):
     z_clamp = spec.TOTAL_H + spec.SOLAR_ELEV + 0.0017
     clamp_y = {"TR": 0.0540, "BR": -0.0540}
     for tag, ix, wx, px, cy in _solar_rail_specs():
-        rs = _build_single_screw("Screw_Rail_" + tag, px, cy - dy, spec.BASE_H, 0.0120, 0.0043, 0.0036, col, mat)
+        rs = _build_single_screw("Screw_Rail_" + tag, px, cy - dy, spec.BASE_H, 0.0112, 0.0043, 0.0036, col, mat)
         rs.rotation_euler = (math.pi, 0.0, 0.0)
         out.append(rs)
         if tag in clamp_y:

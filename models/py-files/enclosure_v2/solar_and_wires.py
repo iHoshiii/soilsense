@@ -33,11 +33,11 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
     # Route internal harnesses through divider notches, solar down lid slot, and probes out flush wall.
     z_div = spec.FLOOR + 0.019
 
-    # 1. 20W Solar Panel (248 x 122 x 3 mm) mounted 18.0 mm above lid in 4 slide-in C-channel edge rails.
+    # 1. 20W Solar Panel (248 x 122 x 3 mm) mounted 12.0 mm above lid in 4 slide-in C-channel edge rails.
     sx, sy = spec.SOLAR_LID_XY
     sw, sh = spec.SOLAR_LID_WH
     solar = build_solar_panel(sx, sy, spec.TOTAL_H + spec.SOLAR_ELEV + 0.0002, sw, sh, col, mats, parent=lid_obj)
-    jbox = add_box("Solar_BackJBox", (spec.SOLAR_SLOT_XY[0], spec.SOLAR_SLOT_XY[1], spec.TOTAL_H + spec.SOLAR_ELEV - 0.0065), (0.022, 0.026, 0.013), mats["probe_body"], col)
+    jbox = add_box("Solar_BackJBox", (spec.SOLAR_SLOT_XY[0], spec.SOLAR_SLOT_XY[1], spec.TOTAL_H + spec.SOLAR_ELEV - 0.0050), (0.022, 0.026, 0.010), mats["probe_body"], col)
     if lid_obj is not None:
         jbox.parent = lid_obj
     add_wire("Enc_Solar_Red_Pos", [(0.056, spec.SOLAR_Y + 0.0028, 0.012), (spec.SOLAR_SLOT_XY[0], spec.SOLAR_Y + 0.0028, spec.BASE_H - 0.005), solar["under_pos"]], mats["red"], col, 0.00080)

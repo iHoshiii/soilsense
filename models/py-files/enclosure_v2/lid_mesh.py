@@ -77,8 +77,6 @@ def create_lid(col, mat):
     for tag, dy in (("Bot", -0.0160), ("Top", 0.0160)):
         _apply_bool(lid, _box_mesh("_OLEDRail_" + tag, (px, py + dy, z_cr), (0.0306, 0.0020, cradle_h + 0.0008)), "UNION", col)
     _apply_bool(lid, _box_mesh("_OLEDStop", (px - 0.0161, py, z_cr), (0.0020, 0.0340, cradle_h + 0.0008)), "UNION", col)
-    for idx, dy in enumerate((-0.0115, 0.0115)):
-        _apply_bool(lid, _cyl_mesh(f"_OLEDPin_{idx}", (px - 0.0115, py + dy, spec.BASE_H - 0.0010), 0.00078, 0.0026, 18), "UNION", col)
     for tag, by in (("R", py - 0.0215), ("L", py + 0.0215)):
         _apply_bool(lid, _cyl_mesh("_OLEDBoss_" + tag, (px - 0.0020, by, spec.BASE_H - 0.0031), 0.0050, 0.0070, 28), "UNION", col)
         cut_threaded_hole_axis(lid, col, "_OLEDThr_" + tag, (px - 0.0020, by, spec.BASE_H - 0.0076), (px - 0.0020, by, spec.BASE_H - 0.0004))
