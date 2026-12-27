@@ -36,6 +36,7 @@ That absorbs ruler error plus paid-shop FDM print shrinkage while keeping every 
 | Solar panel (20W polysilicon) | `248 x 122 x 3` (+back box) | `24.8 x 12.2 x 0.3` | 4 slide-in C-channel edge rails | Elevated `12.0 mm` above lid for back junction box (`25 mm` front/back overhang) |
 | microSD card module (Catalex 6-pin) | `42 x 24 x 5` (straight pins) | `4.2 x 2.4 x 0.5` | Standing vertically on `A56` to `A61` | Reaches `~54.5 mm` (`~57 mm` w/ card) inside `78 mm` ceiling (`21 mm` headroom) |
 | microSD card | `15 x 11 x 1` (standard) | `1.5 x 1.1 x 0.1` | Top-insert into standing module | Inserts straight down from top with lid open |
+| KCD11 ON/OFF rocker switch (2-pin) | `15 x 10 x 17` (`14 x 9` cutout) | `1.5 x 1.0 x 1.7` | `14.2 x 9.2` top-lid slot (`PWR`) | Inline on red `5V OUT+` wire left of `SCREEN COVER` (`1.5 mm` snap-clip flange) |
 
 ## Cable and Connector Specs (Measured Wrap + Cited Datasheets)
 

@@ -67,6 +67,11 @@ def create_lid(col, mat):
         )):
             _apply_bool(lid, _box_mesh(f"_BtnSlot_{bname}_{idx}", (bx + dx, by + dy, spec.BASE_H + 0.0005), (0.0032, 0.0022, 0.006)), "DIFFERENCE", col)
 
+    # Top-mounted KCD11 ON/OFF rocker switch cutout (14.2 x 9.2 mm + 1.0 mm underside recess -> 1.5 mm snap flange).
+    swx, swy = spec.PWR_SW_XY
+    _apply_bool(lid, _box_mesh("_Slot_PwrSw", (swx, swy, spec.BASE_H + 0.001), (spec.PWR_SW_H, spec.PWR_SW_W, 0.008)), "DIFFERENCE", col)
+    _apply_bool(lid, _box_mesh("_Slot_PwrSwSnap", (swx, swy, spec.BASE_H + 0.0002), (spec.PWR_SW_H + 0.0042, spec.PWR_SW_W, 0.0016)), "DIFFERENCE", col)
+
     # Landscape 0.96" OLED underside pocket (30x30 mm, pins at +X) + 2 threaded M5.5 bosses along Y.
     from .screws_mesh import cut_threaded_hole_axis
     px, py = spec.OLED_PCB_XY

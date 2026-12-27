@@ -115,5 +115,11 @@ def add_lid_mounted_ui(col, mats, lid):
         )):
             objs.append(add_box(f"LidUI_{bname}_Pin_{idx}", (bx + dx, by + dy, z_pfloor - 0.0020), (0.0008, 0.0008, 0.0040), mats["metal"], col))
             objs.append(add_box(f"LidUI_{bname}_Boot_{idx}", (bx + dx, by + dy, z_pfloor - 0.0105), (0.0020, 0.0020, 0.0140), mats["dupont"], col))
+    swx, swy = spec.PWR_SW_XY
+    objs.append(add_box("LidUI_PwrSw_Bezel", (swx, swy, spec.TOTAL_H + 0.0009), (0.0150, 0.0100, 0.0018), mats["ic_black"], col))
+    objs.append(add_box("LidUI_PwrSw_Rocker", (swx + 0.0012, swy, spec.TOTAL_H + 0.0024), (0.0108, 0.0068, 0.0028), mats["red"], col))
+    objs.append(add_box("LidUI_PwrSw_Body", (swx, swy, spec.TOTAL_H - 0.0065), (0.0132, 0.0086, 0.0130), mats["probe_body"], col))
+    for idx, dx in enumerate((-0.0025, 0.0025)):
+        objs.append(add_box(f"LidUI_PwrSw_Pin_{idx}", (swx + dx, swy, spec.TOTAL_H - 0.0155), (0.0030, 0.0008, 0.0050), mats["brass"], col))
     for o in objs:
         o.parent = lid

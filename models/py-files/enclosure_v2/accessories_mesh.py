@@ -70,6 +70,7 @@ def add_lid_labels(col, lid, door, accent_mat, light_mat):
         ("Title", "SOILSENSE", (-0.052, -0.036, z_top), 0.0046, lid, accent_mat, rot_h),
         ("Scan", "SCAN", (spec.SCAN_BTN_XY[0] - 0.0125, spec.SCAN_BTN_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
         ("View", "VIEW", (spec.VIEW_BTN_XY[0] - 0.0125, spec.VIEW_BTN_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
+        ("Pwr", "PWR", (spec.PWR_SW_XY[0] - 0.0125, spec.PWR_SW_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
         ("Temp", "TEMP", (-0.062, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("Moist", "MOIST", (-0.038, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("PH", "pH BNC", (0.030, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),

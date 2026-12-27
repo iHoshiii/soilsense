@@ -49,8 +49,10 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
         x = 0.036 + dx
         add_wire(f"Enc_BatLead_{idx}", [(x, 0.034, 0.018), (x, spec.DIV_Y_TOP, z_div + 0.001), (x, 0.014, 0.011)], mats[ckey], col, 0.00065)
 
-    # 3. Power Manager 5V OUT through center divider notch above ESP32 to left breadboard rails.
-    add_wire("Enc_PM_5V_to_BB", [(0.020, -0.001, 0.011), (spec.DIV_X, -0.001, z_div), (-0.027, 0.030, 0.018), (-0.078, 0.030, 0.018), (-0.078, 0.052, 0.015)], mats["red"], col, 0.00080)
+    # 3. Power Manager 5V OUT+ through top-lid KCD11 ON/OFF switch (left of screen) to breadboard +5V rail.
+    swx, swy = spec.PWR_SW_XY
+    add_wire("Enc_PM_5V_to_SW", [(0.020, -0.001, 0.011), (spec.DIV_X, -0.001, z_div), (-0.032, 0.045, 0.045), (swx + 0.0025, swy, spec.TOTAL_H - 0.016)], mats["red"], col, 0.00080)
+    add_wire("Enc_SW_5V_to_BB", [(swx - 0.0025, swy, spec.TOTAL_H - 0.016), (-0.078, 0.068, 0.045), (-0.078, 0.052, 0.015)], mats["red"], col, 0.00080)
     add_wire("Enc_PM_GND_to_BB", [(0.020, -0.008, 0.011), (spec.DIV_X, -0.008, z_div), (-0.029, 0.028, 0.018), (-0.075, 0.028, 0.018), (-0.075, 0.046, 0.015)], mats["black"], col, 0.00080)
 
     # 4. Internal sensor harnesses across open lower bay: pH board and TTL485 (microSD is direct-pinned on A56-A61).
