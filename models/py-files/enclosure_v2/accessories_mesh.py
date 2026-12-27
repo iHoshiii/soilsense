@@ -74,7 +74,7 @@ def add_lid_labels(col, lid, door, accent_mat, light_mat):
         ("Moist", "MOIST", (-0.038, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("PH", "pH BNC", (0.030, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("NPK", "NPK", (0.063, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
-        ("Door", "OLED SHIELD", (-0.015, 0.0, -0.0014), 0.0024, door, light_mat, rot_h),
+        ("Door", "SCREEN COVER", (-0.015, 0.0, -0.0014), 0.0023, door, light_mat, rot_h),
     )
     for tag, text, loc, size, parent, lmat, rz in specs:
         fc = bpy.data.curves.new("Lbl_" + tag, type="FONT")
