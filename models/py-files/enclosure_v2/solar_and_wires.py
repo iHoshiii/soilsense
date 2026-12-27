@@ -33,11 +33,11 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
     # Route internal harnesses through divider notches, solar down lid slot, and probes out flush wall.
     z_div = spec.FLOOR + 0.019
 
-    # 1. 20W Solar Panel (248 x 122 x 3 mm) mounted 18.0 mm above lid in 4 slide-in C-channel edge rails.
+    # 1. 20W Solar Panel (248 x 122 x 3 mm) mounted 12.0 mm above lid in 4 slide-in C-channel edge rails.
     sx, sy = spec.SOLAR_LID_XY
     sw, sh = spec.SOLAR_LID_WH
     solar = build_solar_panel(sx, sy, spec.TOTAL_H + spec.SOLAR_ELEV + 0.0002, sw, sh, col, mats, parent=lid_obj)
-    jbox = add_box("Solar_BackJBox", (spec.SOLAR_SLOT_XY[0], spec.SOLAR_SLOT_XY[1], spec.TOTAL_H + spec.SOLAR_ELEV - 0.0065), (0.022, 0.026, 0.013), mats["probe_body"], col)
+    jbox = add_box("Solar_BackJBox", (spec.SOLAR_SLOT_XY[0], spec.SOLAR_SLOT_XY[1], spec.TOTAL_H + spec.SOLAR_ELEV - 0.0050), (0.022, 0.026, 0.010), mats["probe_body"], col)
     if lid_obj is not None:
         jbox.parent = lid_obj
     add_wire("Enc_Solar_Red_Pos", [(0.056, spec.SOLAR_Y + 0.0028, 0.012), (spec.SOLAR_SLOT_XY[0], spec.SOLAR_Y + 0.0028, spec.BASE_H - 0.005), solar["under_pos"]], mats["red"], col, 0.00080)
@@ -49,8 +49,10 @@ def add_enclosure_wires_and_probes(col, mats, lid_obj=None):
         x = 0.036 + dx
         add_wire(f"Enc_BatLead_{idx}", [(x, 0.034, 0.018), (x, spec.DIV_Y_TOP, z_div + 0.001), (x, 0.014, 0.011)], mats[ckey], col, 0.00065)
 
-    # 3. Power Manager 5V OUT through center divider notch above ESP32 to left breadboard rails.
-    add_wire("Enc_PM_5V_to_BB", [(0.020, -0.001, 0.011), (spec.DIV_X, -0.001, z_div), (-0.027, 0.030, 0.018), (-0.078, 0.030, 0.018), (-0.078, 0.052, 0.015)], mats["red"], col, 0.00080)
+    # 3. Power Manager 5V OUT+ through top-lid KCD11 ON/OFF switch (left of screen) to breadboard +5V rail.
+    swx, swy = spec.PWR_SW_XY
+    add_wire("Enc_PM_5V_to_SW", [(0.020, -0.001, 0.011), (spec.DIV_X, -0.001, z_div), (-0.032, 0.045, 0.045), (swx + 0.0025, swy, spec.TOTAL_H - 0.016)], mats["red"], col, 0.00080)
+    add_wire("Enc_SW_5V_to_BB", [(swx - 0.0025, swy, spec.TOTAL_H - 0.016), (-0.078, 0.068, 0.045), (-0.078, 0.052, 0.015)], mats["red"], col, 0.00080)
     add_wire("Enc_PM_GND_to_BB", [(0.020, -0.008, 0.011), (spec.DIV_X, -0.008, z_div), (-0.029, 0.028, 0.018), (-0.075, 0.028, 0.018), (-0.075, 0.046, 0.015)], mats["black"], col, 0.00080)
 
     # 4. Internal sensor harnesses across open lower bay: pH board and TTL485 (microSD is direct-pinned on A56-A61).

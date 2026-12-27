@@ -32,7 +32,7 @@ def create_oled_door(col, mat):
     return door
 
 def create_solar_corner_locks(col, mat):
-    # Four bolted C-channel rails (18 mm gap) with underside M5.5 threads + anti-spin pegs + 2 side panel clamps.
+    # Four bolted C-channel rails (12 mm gap) with underside M5.5 threads + anti-spin pegs + 2 side panel clamps.
     from .screws_mesh import cut_threaded_hole_axis
     z_lid = spec.TOTAL_H
     elev, slot_h, lip_t, wall_t, shelf_w, lip_w = spec.SOLAR_ELEV, spec.SOLAR_THICK + 0.0010, 0.0030, 0.0045, 0.0121, 0.0055
@@ -49,7 +49,7 @@ def create_solar_corner_locks(col, mat):
         lip_cx = inner_x + ix * (lip_w * 0.5 - 0.0004)
         _apply_bool(rail, _box_mesh(f"_RailLip_{tag}", (lip_cx, cy, z_lid + elev + slot_h + lip_t * 0.5), (lip_w + 0.0008, rail_len, lip_t)), "UNION", col)
         _apply_bool(rail, _box_mesh(f"_RailPeg_{tag}", (px, cy + dy, z_lid - 0.0012), (0.0038, 0.0038, 0.0032)), "UNION", col)
-        cut_threaded_hole_axis(rail, col, f"_RailThr_{tag}", (px, cy - dy, z_lid - 0.0017), (px, cy - dy, z_lid + 0.0125))
+        cut_threaded_hole_axis(rail, col, f"_RailThr_{tag}", (px, cy - dy, z_lid - 0.0017), (px, cy - dy, z_lid + 0.0098))
         if tag in clamp_y:
             cly = clamp_y[tag]
             boss_cx = wx - ix * (wall_t * 0.5 + 0.0020)
@@ -70,11 +70,12 @@ def add_lid_labels(col, lid, door, accent_mat, light_mat):
         ("Title", "SOILSENSE", (-0.052, -0.036, z_top), 0.0046, lid, accent_mat, rot_h),
         ("Scan", "SCAN", (spec.SCAN_BTN_XY[0] - 0.0125, spec.SCAN_BTN_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
         ("View", "VIEW", (spec.VIEW_BTN_XY[0] - 0.0125, spec.VIEW_BTN_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
+        ("Pwr", "PWR", (spec.PWR_SW_XY[0] - 0.0125, spec.PWR_SW_XY[1], z_top), 0.0028, lid, accent_mat, rot_h),
         ("Temp", "TEMP", (-0.062, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("Moist", "MOIST", (-0.038, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("PH", "pH BNC", (0.030, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
         ("NPK", "NPK", (0.063, -0.091, z_top), 0.0024, lid, accent_mat, 0.0),
-        ("Door", "OLED SHIELD", (-0.015, 0.0, -0.0014), 0.0024, door, light_mat, rot_h),
+        ("Door", "SCREEN COVER", (-0.015, 0.0, -0.0014), 0.0023, door, light_mat, rot_h),
     )
     for tag, text, loc, size, parent, lmat, rz in specs:
         fc = bpy.data.curves.new("Lbl_" + tag, type="FONT")

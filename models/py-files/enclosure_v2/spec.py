@@ -55,17 +55,20 @@ OLED_HINGE_X = -0.0530
 OLED_HINGE_Z = TOTAL_H + 0.0037
 SCAN_BTN_XY = (-0.0660, -0.0180)
 VIEW_BTN_XY = (-0.0660, -0.0540)
+PWR_SW_XY = (-0.0650, 0.0805)
+PWR_SW_W = 0.0092
+PWR_SW_H = 0.0142
 BTN_POCKET_W = 0.0126
 BTN_POCKET_H = 0.0136
 BTN_POCKET_DEPTH = 0.0015
 BTN_PIN_DX = 0.0028
 BTN_PIN_DY = 0.0061
 
-# Right-deck 20W solar panel (248 x 122 x 3 mm) elevated 18.0 mm on 4 slide-in C-channel edge rails.
+# Right-deck 20W solar panel (248 x 122 x 3 mm) elevated 12.0 mm on 4 slide-in C-channel edge rails.
 SOLAR_LID_XY = (0.0237, 0.0000)
 SOLAR_LID_WH = (0.1220, 0.2480)
 SOLAR_THICK = 0.0030
-SOLAR_ELEV = 0.0180
+SOLAR_ELEV = 0.0120
 SOLAR_RAIL_Y = (0.0540, -0.0540)
 SOLAR_RAIL_LEN = 0.0380
 SOLAR_RAIL_PEG_DY = 0.0100
